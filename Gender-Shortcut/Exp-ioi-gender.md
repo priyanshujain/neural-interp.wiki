@@ -55,7 +55,7 @@ Part A mean-ablates one neuron at its role position to the ABC mean of the group
 
 Clean test LD: STD 3.347 [3.173, 3.520], SAME 2.802 [2.649, 2.958], MIX 3.814 [3.632, 3.994]. So about 0.5 logits of the standard LD come with mixed-gender pairs.
 
-![Behaviour gap](images/fig2_behaviour.png)
+![Behaviour gap](images/behaviour.png)
 
 Part A, neuron ablation (72 groups per set):
 
@@ -91,7 +91,7 @@ Paired STD minus SAME: GW-LN 0.091 [0.081, 0.101], AtP 0.085 [0.076, 0.095], EAP
 - In STD, AtP ranks L5 n1319 5th and L11 n2926 6th. In MIX, AtP and EAP-IG rank L11 n2926 1st. In SAME, neither is in the top 15 of any method.
 - Head recall and MLP score mass do not change between sets.
 
-![Circuit methods](images/fig7_circuit_methods.png)
+![Circuit methods](images/circuit_methods.png)
 
 ## Deviations and bugs
 

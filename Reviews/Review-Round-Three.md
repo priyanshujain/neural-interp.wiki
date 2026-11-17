@@ -62,4 +62,4 @@ Ranked round-4 list and outcome:
 5. Optional privileged_basis k = 64. Not run.
 6. Drop frozen LN as a method and continuity work.
 
-Previous: [Review-Round-2](Review-Round-2). Next: [Review-Round-4](Review-Round-4).
+Previous: [Review-Round-Two](Review-Round-Two). Next: [Review-Round-Four](Review-Round-Four).

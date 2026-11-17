@@ -69,4 +69,4 @@ Ranked round-5 list and outcome:
 6. Optional: 15 missing random neurons. Not run.
 7. Drop head_modes_gpt2 from the paper unless decided otherwise.
 
-Previous: [Review-Round-3](Review-Round-3). Next: [Review-Round-5](Review-Round-5).
+Previous: [Review-Round-Three](Review-Round-Three). Next: [Review-Round-Five](Review-Round-Five).

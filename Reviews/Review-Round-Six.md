@@ -56,4 +56,4 @@ Name similarity does not explain the gap. The head path carries about 57% of G_S
 
 The reviewer said: do not start more experiments before a full draft exists. Optional items: a centrality-matched head control for C40, a second fit/test split for the gender direction, the AMB result in MIB, and the medium ABBA against BABA gap. The draft that followed is described in [Paper-Drafts](Paper-Drafts).
 
-Previous: [Review-Round-5](Review-Round-5).
+Previous: [Review-Round-Five](Review-Round-Five).

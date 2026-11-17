@@ -8,7 +8,7 @@
 
 Status: supported (per neuron). Ledger: C37. Round: 4. Date: 2026-11-16.
 
-![Low activations](images/figA1_low_activations.png)
+![Low activations](images/low_activations.png)
 
 ## What we set out to do
 

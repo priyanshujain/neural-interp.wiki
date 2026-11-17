@@ -72,4 +72,4 @@ The ranked round-2 list, and what ran:
 7. sampling_lowact rerun on top-damage neurons with a noise floor and 32k tokens. Planned as lowact_rerun.
 8. Measure k on InceptionV1 mixed4e. Ran as inception_k.
 
-Next: [Review-Round-2](Review-Round-2). Story arc: [Paper-Drafts](Paper-Drafts).
+Next: [Review-Round-Two](Review-Round-Two). Story arc: [Paper-Drafts](Paper-Drafts).

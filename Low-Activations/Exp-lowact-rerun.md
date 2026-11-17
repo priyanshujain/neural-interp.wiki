@@ -8,7 +8,7 @@
 
 Status: supported (scoped). Ledger: C29 (round 2, unverified), C33 (round 3, supported). Rounds: 2 and 3. Date: 2026-11-16.
 
-![Low activations](images/figA1_low_activations.png)
+![Low activations](images/low_activations.png)
 
 ## What we set out to do
 

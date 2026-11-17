@@ -71,7 +71,7 @@ Fraction of EAP 200 circuits with each edge (STD, SAME, MIX):
 
 The control neurons are in no circuit. MIX > STD > SAME holds at every k.
 
-![Circuit methods](images/fig7_circuit_methods.png)
+![Circuit methods](images/circuit_methods.png)
 
 ## Deviations and bugs
 

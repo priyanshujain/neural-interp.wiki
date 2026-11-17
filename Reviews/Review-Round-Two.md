@@ -75,4 +75,4 @@ Ranked round-3 list and outcome:
 6. Three data seeds for IOI and induction. Ran inside ioi_neurons_seeds.
 7. Drop continuity work.
 
-Previous: [Review-Round-1](Review-Round-1). Next: [Review-Round-3](Review-Round-3).
+Previous: [Review-Round-One](Review-Round-One). Next: [Review-Round-Three](Review-Round-Three).

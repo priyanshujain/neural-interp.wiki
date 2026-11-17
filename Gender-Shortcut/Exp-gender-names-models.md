@@ -39,7 +39,7 @@ The script asserts the one-token rule for both tokenizers before any run. Ablati
 
 ## Results
 
-![Behaviour gap across names and models](images/fig2_behaviour.png)
+![Behaviour gap across names and models](images/behaviour.png)
 
 Part N, GPT-2 small, N100:
 

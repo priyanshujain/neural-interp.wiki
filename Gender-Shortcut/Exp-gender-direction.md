@@ -71,9 +71,9 @@ S1 and S2 pass. L11 n2926: SAME away -0.391 [-0.443, -0.339], MIX toward +0.212 
 
 Signed effect at alpha 1: SAME +0.061 [-0.009, 0.131], MIX +0.907 [0.858, 0.956].
 
-![Similarity and steering](images/fig4_similarity_steering.png)
+![Similarity and steering](images/similarity_steering.png)
 
-![Example prompts](images/fig3_examples.png)
+![Example prompts](images/examples.png)
 
 ## Deviations and bugs
 

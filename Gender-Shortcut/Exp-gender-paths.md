@@ -82,7 +82,7 @@ Curve:
 
 C1, C2 and C3 pass formally. The pruned set is {9.7} with share 0.802. Random sets give mean -0.011.
 
-![Mechanism](images/fig6_mechanism.png)
+![Mechanism](images/mechanism.png)
 
 ## Deviations and bugs
 

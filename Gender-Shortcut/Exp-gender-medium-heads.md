@@ -65,7 +65,7 @@ Post hoc split (LD with the tokens of x):
 
 On clean x, `logit(b') - logit(b'')` (b' of IO gender, b'' of S gender, neither in the prompt) is 0.278 [0.193, 0.364] in medium and 0.659 [0.571, 0.750] in small. In medium, head 15.14 gives the largest direct push (+0.140).
 
-![Context and readout split](images/fig5_split.png)
+![Context and readout split](images/split.png)
 
 ## Deviations and bugs
 

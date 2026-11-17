@@ -42,9 +42,9 @@ Round 3, pre-registered: "Within one dataset, a head has at least 2 hit modes wh
 
 ## Results
 
-![Head modes](images/figA2_head_modes.png)
+![Head modes](images/head_modes.png)
 
-Figure: docs/draft/figures/figA2_head_modes.png. It uses round-2 head 6.9 labels and attended types, and the round-3 1,000-hit head-sets.
+Figure: docs/draft/figures/head_modes.png. It uses round-2 head 6.9 labels and attended types, and the round-3 1,000-hit head-sets.
 
 ### Round 2
 

@@ -58,7 +58,7 @@ Draft 2 key numbers:
 | MIB IOI | 16% of test items mix genders; gap present, mean moves little |
 | origin lead | 6 GW-LN neurons remove 0.288 [0.252, 0.326] of LD |
 
-![Behaviour figure from Draft 2](images/fig2_behaviour.png)
+![Behaviour figure from Draft 2](images/behaviour.png)
 
 ## Deviations and bugs
 
@@ -82,4 +82,4 @@ Draft 2 moves every non-gender result to Appendix D: low activations, neuron mod
 
 ## Follow-ups
 
-Draft 2 lists limitations it does not test: no circuit rerun on SAME data alone, no MIB circuit rescoring, one steering split, mechanism for GPT-2 small only, a non-exhaustive literature search. Review history: [Review-Round-1](Review-Round-1), [Review-Round-2](Review-Round-2), [Review-Round-3](Review-Round-3), [Review-Round-4](Review-Round-4), [Review-Round-5](Review-Round-5), [Review-Round-6](Review-Round-6).
+Draft 2 lists limitations it does not test: no circuit rerun on SAME data alone, no MIB circuit rescoring, one steering split, mechanism for GPT-2 small only, a non-exhaustive literature search. Review history: [Review-Round-One](Review-Round-One), [Review-Round-Two](Review-Round-Two), [Review-Round-Three](Review-Round-Three), [Review-Round-Four](Review-Round-Four), [Review-Round-Five](Review-Round-Five), [Review-Round-Six](Review-Round-Six).

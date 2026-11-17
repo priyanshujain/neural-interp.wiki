@@ -66,4 +66,4 @@ Ranked round-6 list and outcome:
 5. gender_medium_heads: head and MLP patch in GPT-2 medium. Ran.
 6. Optional: public name list, ACDC tau sweep. Not run.
 
-Previous: [Review-Round-4](Review-Round-4). Next: [Review-Round-6](Review-Round-6).
+Previous: [Review-Round-Four](Review-Round-Four). Next: [Review-Round-Six](Review-Round-Six).
