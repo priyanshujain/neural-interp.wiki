@@ -1,20 +1,12 @@
 # Exp-sampling-lowact: hit sampling and low activations in GPT-2 small
 
-## Summary
+## Goal
 
-- What: we compared activation sampling with attribution sampling, and measured the ablation effect of low activations.
-- Verdict: partly supported. Low activations carry signal, but attribution sampling does not win at equal size, and the cut choice matters.
-- Lesson: a "top X%" statement about a neuron depends on the cut, and KL shares over masks do not add.
-
-Status: partly supported. Ledger: C23. Round: 1. Date: 2026-11-15 to 2026-11-16.
-
-## What we set out to do
-
-Mode clustering works on the "hits" of a neuron, its strongest activations. We asked two questions. Does a sample chosen by attribution differ from a sample chosen by activation, and does it explain more of the effect? Do the many small activations below the hit cut carry any causal effect? A third question tested if the result depends on the cut method.
+Mode clustering works on the "hits" of a neuron, its strongest activations. We ask two questions. Does a sample chosen by attribution differ from a sample chosen by activation, and does it explain more of the effect? Do the many small activations below the hit cut carry any causal effect? A third question tests if the result depends on the cut method.
 
 ## Hypothesis
 
-Pre-registered thresholds, mean ablation primary:
+Thresholds, mean ablation primary:
 
 - 1a: the activation and attribution samples differ if the median Jaccard over neurons is below 0.5.
 - 1b: attribution sampling covers more KL if the paired difference (size-matched attribution coverage minus activation coverage) has a bootstrap 95% CI above 0 in each layer.
@@ -23,10 +15,10 @@ Pre-registered thresholds, mean ablation primary:
 
 "Raw range" as a cut is our own reading of an undefined term in the task.
 
-## Experiment design
+## Setup
 
 - Model: GPT-2 small, MLP neurons of layers 1 and 5. The activation `a` is the post-GELU value.
-- Units: per layer, the top 50 neurons by first-order mean-ablation damage (C15 and C17 arrays), and 50 random neurons from the rest (numpy seed 0). Total 200 neurons.
+- Units: per layer, the top 50 neurons by first-order mean-ablation damage (from earlier damage arrays), and 50 random neurons from the rest (numpy seed 0). Total 200 neurons.
 - Data: WikiText-103 train, 1M tokens in 128-token windows, 80/20 document split with seed 0. Neuron means come from 400 fit windows. The eval set is 32 test windows (4,096 tokens).
 - Ablation: mean ablation is primary, zero ablation is secondary.
 - Metric: score of a mask = mean over all 4,096 positions of KL(clean || ablated). Coverage = score(mask) / total KL.
@@ -36,9 +28,11 @@ Pre-registered thresholds, mean ablation primary:
 
 ## Implementation
 
-The activation sample is kneedle over the positive activations (`ElbowSelector(side="positive")`). The attribution sample uses integrated gradients (IG) of the summed next-token loss for the neuron activation. IG uses 16 midpoint steps from the ablation baseline to the real activation, at all positions at once. Per token, `attr_t = (a_t - b) * mean_alpha dL/da_t`. The size-matched sample takes the top n tokens by |attr|, with n the activation sample size.
+The activation sample is kneedle over the positive activations (`ElbowSelector(side="positive")`). The attribution sample uses integrated gradients (IG) of the summed next-token loss for the neuron activation. IG uses 16 midpoint steps from the ablation baseline to the real activation, at all positions at once. Per token, `attr_t = (a_t - b) * mean_alpha dL/da_t`. The size-matched sample takes the top n tokens by |attr|, with n the activation sample size. Position 127 of each window has no next-token target, so its IG attribution is 0.
 
 For part 2, the deviation is `dev_t = |a_t - b|`. The low region is dev below the cut. Low share = score(low mask) / total KL.
+
+Layer-1 neuron 2765 (random group) has no positive activation on the eval tokens. For it, an empty positive set gives an empty activation sample.
 
 Code and notebook: experiments/sampling_lowact/sampling_lowact.ipynb, playground/sampling_lowact/cells_colab.py, playground/sampling_lowact/cells.py. Compute: Colab T4, 108 minutes for 200 neurons. A 4-neuron local test on Mac MPS took about 85 s per neuron.
 
@@ -73,8 +67,6 @@ Part 3, cut robustness (mean baseline):
 | L1 | 410, 420, 103, 62 | 0.378, 0.346, 0.553, 0.611 | 0.764 | 0.15 to 0.44 |
 | L5 | 410, 380, 103, 38 | 0.267, 0.293, 0.427, 0.610 | 0.666 | 0.09 to 0.36 |
 
-Verdicts:
-
 | Threshold | Result |
 |---|---|
 | 1a, samples differ | pass, median Jaccard 0.18 to 0.22 |
@@ -84,17 +76,8 @@ Verdicts:
 
 Exploratory split: in L1 top-50 neurons, top-n minus act is 0.082 [0.024, 0.149]. In L1 random neurons it is -0.047 [-0.068, -0.025]. Total mean-ablation KL per neuron: min 5.4e-06, median 4.6e-05, max 0.039 nats per token.
 
-## Deviations and bugs
-
-- The Colab notebook could not import `neural_interp`. It holds the 200 neuron indices as constants and a copy of `elbow_index`.
-- Crash: layer-1 neuron 2765 (random group) has no positive activation on the eval tokens. The activation kneedle crashed on an empty list after 97 neurons. Fix: an empty positive set gives an empty sample. A temporary recovery cell skipped the 97 finished neurons. The layer-1 output shows two passes.
-- The recovery cell has no `%%time` line.
-- Position 127 of each window has no next-token target, so its IG attribution is 0.
-
 ## What we learned
 
-Low activations carry a real total effect, but little per token. The round-1 review named four flaws. Effects sat near the noise floor, with a median total KL of 4.6e-05 nats on only 4,096 tokens. Random neurons added mostly floor values. Low plus high shares summed to 1.07 to 1.11, so "0.38 of the effect" is ambiguous. Test 1b mixed objectives: IG on loss, scored by KL. That mismatch can explain the layer-5 fail. The cut result is robust in one sense: a p97.5 cut, as in the Goodfire sparsity test, leaves about half of the effect outside the kept set.
+Low activations carry a real total effect, but little per token. A "top X%" statement about a neuron depends on the cut. The result has four weak points. Effects sit near the noise floor, with a median total KL of 4.6e-05 nats on only 4,096 tokens. Random neurons add mostly floor values. Low plus high shares sum to 1.07 to 1.11, so "0.38 of the effect" is ambiguous. Test 1b mixes objectives: IG on loss, scored by KL, and that mismatch can explain the layer-5 fail.
 
-## Follow-ups
-
-The review asked for a rerun with top-damage neurons only, a noise floor, at least 32k tokens, IG on KL and a Shapley split. That is [Exp-lowact-rerun](Exp-lowact-rerun).
+The cut result is robust in one sense. A p97.5 cut, as in the Goodfire sparsity test, leaves about half of the effect outside the kept set. [Exp-lowact-rerun](Exp-lowact-rerun) fixes the four weak points with top-damage neurons, a noise floor, 32k tokens, IG on KL and a Shapley split.

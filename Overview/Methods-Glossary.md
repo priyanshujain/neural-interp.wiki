@@ -20,9 +20,9 @@ These terms are used on the experiment pages. The full project glossary is `docs
 
 **ACDC.** Automatic circuit discovery (Conmy et al. 2023). It removes edges one at a time and keeps an edge if removal changes the output above a threshold. We used a reduced version. See [Exp-gender-edges](Exp-gender-edges).
 
-**GW (global walk).** A score per writer: the mean over prompts of `center(out_w) . dLD/dresid`, with LN scale and attention patterns frozen. It equals the sum over readers of the edge term times the reader gradient. The round-2 review notes that GW is AtP with frozen parts. See [Exp-global-walk-ioi](Exp-global-walk-ioi).
+**GW (global walk).** A score per writer: the mean over prompts of `center(out_w) . dLD/dresid`, with LN scale and attention patterns frozen. It equals the sum over readers of the edge term times the reader gradient. GW is AtP with frozen parts. See [Exp-global-walk-ioi](Exp-global-walk-ioi).
 
-**GW-LN (frozen-LN AtP, AtP-LN).** The same score with only the LN scale frozen, and live attention. Not pre-registered in round 2; refuted on held-out data in round 3. See [Exp-frozen-ln-confirm](Exp-frozen-ln-confirm).
+**GW-LN (frozen-LN AtP, AtP-LN).** The same score with only the LN scale frozen, and live attention. It was not pre-registered, and it fails on held-out data. See [Exp-frozen-ln-confirm](Exp-frozen-ln-confirm).
 
 **LD (logit difference).** For IOI, the logit of the indirect object (IO) name minus the logit of the subject (S) name. Higher LD means the model prefers the correct name.
 

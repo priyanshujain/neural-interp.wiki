@@ -1,30 +1,20 @@
 # Exp: ioi_trace
 
-## Summary
+## Goal
 
-- What: a recursive local stream-writer walk from the IOI logit difference in GPT-2 small.
-- Verdict: refuted. The walk keeps 84% of writer nodes and all 144 heads, no better than random masks.
-- Lesson: a per-reader cut on a dense split fills the model. Importance must be global.
-
-Status: refuted | Ledger: C21 | Round: 1 | Date: 2026-11-15 to 2026-11-16
-
-## What we set out to do
-
-The induction trace worked by rank on a toy model. We wanted to test the same walk on a real model and a published circuit: IOI in GPT-2 small (Wang et al. 2022).
+The local walk in [Exp-induction-trace](Exp-induction-trace) found the induction circuit by rank on a toy model. This experiment tests the same walk on a real model and a published circuit: IOI in GPT-2 small (Wang et al. 2022).
 
 ## Hypothesis
 
-Pre-registered: a walk back from the IOI logit difference keeps 90% of each sign of every reader's writer split. The kept writers recover the logit difference under mean ablation of the rest. The kept heads overlap the published IOI circuit.
+A walk back from the IOI logit difference keeps 90% of each sign of every reader's writer split. The kept writers recover the logit difference under mean ablation of the rest. The kept heads overlap the published IOI circuit.
 
 - P1 faithfulness: F at least 0.8, above the random p95 in at least 12 of 16 groups, size at most 20%.
 - P2 overlap: recall of the 26 Wang heads at least 0.6, hypergeometric p below 0.01.
 
-The AtP fixed-budget sweep and AtP head-level baseline were post hoc and exploratory.
+## Setup
 
-## Experiment design
-
-- Model: GPT-2 small, plain-torch port.
-- Data: 8 Wang-style templates in ABBA and BABA order (16 groups), 15 clean prompts per group (240), seed 0. 40 ABC prompts per group (640) give the per-position mean.
+- Model: GPT-2 small, plain-torch port. It matches HF logits within 1.7e-4.
+- Data: 8 Wang-style templates in ABBA and BABA order (16 groups), 15 clean prompts per group (240), seed 0. 40 ABC prompts per group (640) give the per-position mean. Each prompt starts with `<|endoftext|>`.
 - Writers per position: embedding, 144 heads, 36,864 MLP neurons, centered on the ABC mean.
 - Metric: F = LD with only kept writers live, divided by clean LD. Size = kept nodes over all nodes. Recall and precision against 26 Wang heads (kept in at least half the groups).
 - Control: random masks with the same count per (layer, writer type, position), 20 seeds per group.
@@ -38,9 +28,11 @@ LayerNorm scale is frozen. A reader is the logit difference, a q, k or v slot of
 
 AtP node score: `mean over prompts of (clean - mean) . dLD/dnode`, full gradient.
 
+The walks ran in a scratch script. The notebook reruns group 0 at share 0.9 only, and its mask equals the saved mask.
+
 Code: experiments/ioi_trace/ioi_trace.ipynb, playground/ioi_trace/walk.py, run_walks.py, masks in playground/ioi_trace/out/.
 
-Compute: Mac. The 48 walks took about 3 hours in the scratch script.
+Compute: Mac. The 48 walks took about 3 hours.
 
 ## Results
 
@@ -72,22 +64,6 @@ AtP node budgets (exploratory, 5 random seeds):
 | 5% | 0.870 [0.812, 0.921] | -0.258 [-0.569, -0.023] |
 | 20% | 0.975 [0.962, 0.989] | 0.758 [0.632, 0.878] |
 
-No figure exists for this run.
-
-## Deviations and bugs
-
-- `transformer_lens` is not installed. The plain-torch port matches HF logits within 1.7e-4.
-- Each prompt starts with `<|endoftext|>`. The pre-registration did not say this.
-- The random control matches counts per (layer, writer type, position), finer than per layer.
-- The walks ran in a scratch script. The notebook reruns group 0 at share 0.9 only, and its mask equals the saved mask.
-- I saw F, size and head counts for 3 groups before the full evaluation. No metric or threshold changed.
-- Post hoc: AtP at fixed budgets and AtP top 10, 26, 50 heads.
-
 ## What we learned
 
-The walk saturates. One walk visits 466,000 to 664,000 readers. Each reader keeps 90% of each sign of a dense split, so the union fills the model. Share 0.5 on group 0 still kept 70% of nodes and all heads. A per-reader cut is local and has no term for how much a reader matters to LD. AtP keeps 5% of nodes for F 0.870 and finds 19 of 26 Wang heads at 26 heads.
-
-## Follow-ups
-
-- [Exp-global-walk-ioi](Exp-global-walk-ioi): a global walk weighted by each reader's share of LD.
-- [Exp-induction-trace](Exp-induction-trace): the same local walk on a toy model.
+The walk saturates. One walk visits 466,000 to 664,000 readers. Each reader keeps 90% of each sign of a dense split, so the union fills the model. Share 0.5 on group 0 still kept 70% of nodes and all heads. A per-reader cut is local and has no term for how much a reader matters to LD. Importance must be global. AtP keeps 5% of nodes for F 0.870 and finds 19 of 26 Wang heads at 26 heads. [Exp-global-walk-ioi](Exp-global-walk-ioi) tests a global walk weighted by each reader's share of LD.

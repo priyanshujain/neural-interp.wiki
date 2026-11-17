@@ -1,32 +1,24 @@
 # Exp-lowact-weighted: effect-weighted low-activation share
 
-## Summary
-
-- What: we pre-registered the KL-weighted low share with CIs, from saved checkpoints of GPT-2 small and medium.
-- Verdict: refuted as pre-registered. W1, W2 and W3 all fail their CI thresholds.
-- Lesson: the point estimates show early layers are dominated by one high-activation neuron, but heavy tails make the CIs too wide for a firm claim.
-
-Status: refuted. Ledger: C42. Round: 5. Date: 2026-11-16.
-
 ![Low activations](images/low_activations.png)
 
-## What we set out to do
+## Goal
 
-[Exp-lowact-baselines](Exp-lowact-baselines) and [Exp-second-model-lowact](Exp-second-model-lowact) found a post hoc pattern. Weighted by effect size, the early-layer low share is only 0.02 to 0.08. The round-4 review asked for a pre-registered test with CIs, with and without the top neuron. It also asked us to engage Oikarinen and Weng 2024 and Goodfire 2026.
+[Exp-lowact-baselines](Exp-lowact-baselines) and [Exp-second-model-lowact](Exp-second-model-lowact) found a post hoc pattern. Weighted by effect size, the early-layer low share is only 0.02 to 0.08. We test the KL-weighted low share with CIs, with and without the top neuron, in GPT-2 small and medium. We also compare with Oikarinen and Weng 2024 and Goodfire 2026.
 
 ## Hypothesis
 
-Pre-registered before any computation:
+Fixed before any computation:
 
 - W1: in early layers (small L1, medium L2), the weighted low share at p90 is small under mean and resample ablation. Pass if the upper CI of W is below 0.15 in both early layers.
 - W2: the early-layer result is not one neuron. Pass if the upper CI of W without the largest neuron is below 0.15.
 - W3: in later layers (small L5, medium L10), W is not small. Pass if the lower CI of W is at least 0.15 in both.
 - p97.5 is descriptive. Zero ablation is reported but carries no claim.
 
-## Experiment design
+## Setup
 
 - Models: GPT-2 small (L1, L5) and GPT-2 medium (L2, L10).
-- Units: top-50 damage neurons per layer that pass the F0 floor (all 50 pass in every cell).
+- Units: top-50 damage neurons per layer that pass the floor test (all 50 pass in every cell).
 - Data: saved checkpoints only, no new forward passes. 256 windows of 128 tokens (32,768 positions). Seed 0 split, seed 1 as a check for GPT-2 small.
 - Metric: `W = sum_i phiL_i / sum_i v(all)_i`, with `phiL_i = 0.5 (v(low) + v(all) - v(high))`.
 - Control: the per-neuron mean share for the same neurons.
@@ -35,6 +27,8 @@ Pre-registered before any computation:
 ## Implementation
 
 The script reads the per-neuron checkpoints and sums phi_L and v(all) over neurons in each cell. "No top" drops the neuron with the largest v(all). A second script pulls the top contexts of the dominant neurons.
+
+GPT-2 medium has mean-ablation checkpoints only, so medium zero and resample cells are not computed. The bootstrap is over neurons, not text windows, so the CI is wide where one neuron dominates.
 
 Code: playground/lowact_weighted/weighted.py, playground/lowact_weighted/contexts.py, playground/lowact_weighted/build_nb.py. Notebook: experiments/lowact_weighted/lowact_weighted.ipynb. Inputs: playground/lowact_rerun/ck_256, playground/lowact_baselines/ck, playground/second_model/ck. Outputs: playground/lowact_weighted/summary.json, figdata/weighted.npz, figdata/top_neuron_contexts.json. Compute: Mac only, no GPU.
 
@@ -53,8 +47,6 @@ Code: playground/lowact_weighted/weighted.py, playground/lowact_weighted/context
 
 Seed 1 (small only) is within 0.025 of seed 0 in every W at p90.
 
-Verdicts:
-
 | Test | Result |
 |---|---|
 | W1 | fail. Mean passes in both early layers (upper CI 0.137 and 0.127). Small L1 resample has upper CI 0.250. |
@@ -67,17 +59,8 @@ Dominant neurons:
 - GPT-2 medium L2 #3574: v(all) 0.0164, 0.678 of the summed v(all). s_L 0.002 at p90. It fires on the first subword piece of a split word (" Kil", " Cre", " Rh").
 - Later layers: small L5 #464 holds 0.329 of the sum. Medium L10 #1221 holds 0.152.
 
-## Deviations and bugs
-
-- GPT-2 medium has mean-ablation checkpoints only, so medium zero and resample cells are not computed. The pre-registration stated this limit.
-- The bootstrap is over neurons, not text windows. The CI is wide where one neuron dominates.
-
 ## What we learned
 
-The point estimates are clear. In early layers W at p90 is 0.02 to 0.08, against a per-neuron mean of 0.27 to 0.31. Heavy tails in v(all) make the CIs wide, so the pre-registered thresholds fail. The per-neuron share and the weighted share answer two different questions. Per neuron, a typical top-damage neuron gets 0.2 to 0.4 of its effect from the low 90%. Summed over an early layer, one neuron with almost no low-region effect holds 0.46 or 0.68 of the total.
+W1, W2 and W3 all fail their CI thresholds, so the hypothesis is refuted. The point estimates are still clear. In early layers W at p90 is 0.02 to 0.08, against a per-neuron mean of 0.27 to 0.31. Heavy tails in v(all) make the CIs wide. The per-neuron share and the weighted share answer two different questions. Per neuron, a typical top-damage neuron gets 0.2 to 0.4 of its effect from the low 90%. Summed over an early layer, one neuron with almost no low-region effect holds 0.46 or 0.68 of the total.
 
-Prior work: our per-neuron share agrees in direction with Oikarinen and Weng 2024 but is far larger than the under-2% figure the review cited (not checked in their paper body). Our W in early layers agrees with Goodfire (2.9% loss rise after ablation of the 92.2% weakest activations). But W is a sum of single-neuron effects, not a joint ablation. O'Mahony et al. (arXiv 2411.10019) agree qualitatively with the per-neuron result.
-
-## Follow-ups
-
-The paper uses the per-neuron wording only, as appendix D.1. The round-6 review rated C42 as "refuted on CI", descriptive only. Per-neuron results: [Exp-lowact-rerun](Exp-lowact-rerun), [Exp-lowact-baselines](Exp-lowact-baselines), [Exp-second-model-lowact](Exp-second-model-lowact).
+Prior work: our per-neuron share agrees in direction with Oikarinen and Weng 2024. It is far larger than their cited under-2% figure, which we did not check in their paper body. Our W in early layers agrees with Goodfire (2.9% loss rise after ablation of the 92.2% weakest activations). But W is a sum of single-neuron effects, not a joint ablation. O'Mahony et al. (arXiv 2411.10019) agree qualitatively with the per-neuron result. Per-neuron results: [Exp-lowact-rerun](Exp-lowact-rerun), [Exp-lowact-baselines](Exp-lowact-baselines), [Exp-second-model-lowact](Exp-second-model-lowact).

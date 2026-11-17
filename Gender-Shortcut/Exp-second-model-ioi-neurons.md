@@ -1,22 +1,12 @@
 # Exp-second-model-ioi-neurons: IOI neurons in GPT-2 medium (second_model part 2)
 
-## Summary
-
-- What: we tested if the round-3 IOI neuron result replicates in GPT-2 medium, with gender-controlled selection.
-- Verdict: fails its rule. 5 of 10 candidates pass B1 (8 needed). B2 passes.
-- Lesson: S2 duplicate-name neurons exist in medium, but the run changed model and selection method at once.
-
-Status: partly supported | Ledger: C38 | Round: 4 | Date: 2026-11-16
-
 Part 1 of second_model (low activations in GPT-2 medium) is on its own page in the low-activation folder.
 
-## What we set out to do
+## Goal
 
-Review round 3, item 2, asked if the strongest round-3 results hold in a larger model. Round 3 (ioi_neurons_seeds, C34) found causal IOI neurons in GPT-2 small. It also found post hoc that some of them read gender. So selection here uses same-gender prompts only.
+An earlier run (ioi_neurons_seeds) found causal IOI neurons in GPT-2 small. Some of them read gender. We test if this result replicates in GPT-2 medium, with selection on same-gender prompts only.
 
 ## Hypothesis
-
-Pre-registered:
 
 - B1 (per candidate): sign(score) times e at least 0.02 and above the p99 of |e| of 100 random neurons.
 - B2 (positive set): e at least 0.10, lower CI above 0, above the p95 of matched random sets.
@@ -24,13 +14,14 @@ Pre-registered:
 - Gender neuron: sign(score) times (e_opp minus e_same) lower CI above 0, and |e_same| at most 0.25 times |e_opp|.
 - Expectation, not a threshold: gender-controlled selection gives few or no gender neurons.
 
-## Experiment design
+## Setup
 
 - Model: GPT-2 medium (24 layers).
 - Data: ioi_neurons_seeds templates (8 templates, ABBA and BABA, 16 groups), 30 names.
 - Selection: same-gender prompts, seed 0, 30 per group (480 prompts).
 - Held-out test: same-gender, seeds 1 to 3, 48 groups, 720 prompts.
 - Gender test: mixed prompts, seeds 1 to 3, 1,440 prompts.
+- Generators: `default_rng(1000 * seed + group)` per group, plus 500 for the mixed set.
 - Selection method: AtP, score `(a - abc_mean) * dLD/da`, all neurons at END, S2, S1+1. Top 10 by |score|.
 - Intervention: mean ablation to the group ABC mean. `e = (LD_clean - LD_ablated) / LD_clean`.
 - Controls: 100 random same-layer neurons (torch seed 0), 100 matched random sets (seed 1).
@@ -38,12 +29,12 @@ Pre-registered:
 
 ## Implementation
 
-AtP replaced GW-LN, because the GW-LN code is written for GPT-2 small. Output tokens and WikiText-103 top contexts were read for each candidate.
+AtP replaced GW-LN, because the GW-LN code is written for GPT-2 small. So the run changed model and selection method at the same time. Output tokens and WikiText-103 top contexts were read for each candidate. The IOI part ran as a detached script, and the notebook reloads its checkpoints.
 
 - Code: playground/second_model/ioi.py, analyze_ioi.py, make_ioi_nb.py
 - Outputs: playground/second_model/ioi_out/, figdata/ioi_summary.json, ioi_medium.npz, reading.json, contexts.json
 - Notebook: experiments/second_model/second_model_ioi.ipynb
-- Compute: Mac MPS, about 2 h 45 min. The low-activation part used Colab (about 1.1 units, L4).
+- Compute: Mac MPS, about 2 h 45 min. The low-activation part used Colab (about 1.1 units, L4, estimate).
 
 ## Results
 
@@ -74,19 +65,8 @@ Mean clean LD 3.17 on selection and on held-out test.
 - Gender test: no candidate is a gender neuron. L10 n1028 e is 0.070 on opposite-gender and 0.102 on same-gender prompts. Clean LD is 3.81 on opposite-gender and 3.24 on same-gender prompts.
 - Eight of 10 candidates fire at S2 only. WikiText top contexts of L10 n1028 are repeated surname pieces, for example "Moor[[craft]] and McLaughlin" (5.29). They read as duplicate-token neurons.
 
-## Deviations and bugs
-
-1. The pre-registered score sign conflicted with its stated meaning. The code used `(a - abc_mean) * dLD/da`.
-2. Each group has its own generator, `default_rng(1000 * seed + group)`, plus 500 for the mixed set.
-3. Colab spend was shared with another agent. The balance fell from 194.11 to 191.57. This run's share is about 1.1 units (estimate).
-4. IOI ran as a detached script. The notebook reloads its checkpoints.
-5. Selection used AtP, not GW-LN. So the run changed model and selection method at the same time.
-
 ## What we learned
 
 A small set of MLP neurons still carries a large share of IOI in GPT-2 medium (19% and -24%). The main class is the same as in small: S2 neurons that fire on the repeated name. The rule failed, likely because AtP overestimates 5 neurons. This cause was not tested. The model also showed a 0.56 LD gain on mixed-gender prompts that these neurons do not carry. This was a first sign that GPT-2 medium handles gender differently.
 
-## Follow-ups
-
-- [Exp-gender-names-models](Exp-gender-names-models): STD selection in GPT-2 medium, still no gender neuron (M2 fails).
-- [Exp-gender-medium-heads](Exp-gender-medium-heads): the GPT-2 medium gap is a readout effect.
+Next: [Exp-gender-names-models](Exp-gender-names-models) uses STD selection in GPT-2 medium and still finds no gender neuron. [Exp-gender-medium-heads](Exp-gender-medium-heads) shows the GPT-2 medium gap is a readout effect.

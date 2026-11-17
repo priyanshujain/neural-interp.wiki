@@ -1,24 +1,19 @@
 # Exp-ioi-gender: a name-gender shortcut in the IOI dataset
 
-## Summary
+## Goal
 
-- What: we tested if GPT-2 small uses name gender as a shortcut on standard IOI prompts, and if circuit methods absorb it.
-- Verdict: supported. G1, G2 and G3 pass, also on 4 held-out templates.
-- Lesson: standard IOI data mixes name genders, and neuron-level circuits report the gender cue as IOI.
-
-Status: supported | Ledger: C36 | Round: 4 | Date: 2026-11-16
-
-## What we set out to do
-
-Round 3 (ioi_neurons_seeds, C34) found post hoc that L11 n2926 acts only when IO and S differ in gender. The standard IOI prompts draw names at random, so about half of the prompts mix genders. In those prompts "the name of the other gender" gives the answer without the IOI algorithm. Review round 3, item 1, asked for a direct test.
+An earlier neuron run (ioi_neurons_seeds) found that L11 n2926 acts only when IO and S differ in gender. The standard IOI prompts draw names at random, so about half of the prompts mix genders. In those prompts "the name of the other gender" gives the answer without the IOI algorithm. We test if GPT-2 small uses name gender as a shortcut on standard IOI prompts, and if circuit methods absorb it.
 
 ## Hypothesis
 
-Pre-registered claim: "The standard IOI dataset lets GPT-2 small use a gender shortcut, and circuit-discovery methods then report this shortcut as part of the IOI circuit."
+The standard IOI dataset lets GPT-2 small use a gender shortcut, and circuit-discovery methods then report this shortcut as part of the IOI circuit.
 
-The gender reading of L11 n2926 and L5 n1319 came post hoc from round 3. This run is the pre-registered test of it. The exploratory list of further gender neurons (Part B) is post hoc.
+- G1: L11 n2926 fails A1 in SAME and passes A1 in MIX. A1 means e at least 0.02 and above the p99 of |e| of its random neurons.
+- G2: the 6-neuron positive set has paired e(SAME) minus e(MIX) with upper CI bound below 0.
+- G3: for at least 2 of 3 methods, the STD gender share has a lower CI bound above 0, and STD minus SAME has a lower bound above 0 and is at least half of the STD share.
+- Verdict rule: supported if G1 and G3 pass.
 
-## Experiment design
+## Setup
 
 - Model: GPT-2 small.
 - Names: 30 names (13 female, 17 male) from ioi_neurons_seeds.
@@ -30,24 +25,17 @@ The gender reading of L11 n2926 and L5 n1319 came post hoc from round 3. This ru
 - Part A controls: 100 random same-layer neurons per candidate (torch seed 0). 100 matched random sets for the 6 positive candidates (seed 1).
 - Part B: GW-LN, AtP and EAP-IG (8 steps), scored on 15 fit prompts, F on 15 test prompts. Budgets 1, 2, 5, 10%.
 - Gender share: signed score of L11 n2926 at END plus L5 n1319 at S2, divided by clean fit LD.
-- Statistics: 10,000 bootstrap resamples over groups, seed 0.
-
-Pass thresholds:
-
-- G1: L11 n2926 fails A1 in SAME and passes A1 in MIX. A1 means e at least 0.02 and above the p99 of |e| of its random neurons.
-- G2: the 6-neuron positive set has paired e(SAME) minus e(MIX) with upper CI bound below 0.
-- G3: for at least 2 of 3 methods, the STD gender share has a lower CI bound above 0, and STD minus SAME has a lower bound above 0 and is at least half of the STD share.
-- Verdict rule: supported if G1 and G3 pass.
+- Statistics: 10,000 bootstrap resamples over groups, seed 0. Medians are reported next to means.
 
 ## Implementation
 
-Part A mean-ablates one neuron at its role position to the ABC mean of the group. The forward pass starts at the first ablated layer from cached clean residuals. Part B reuses the method code of global_walk_ioi. The literature check before the run found no report of a gender shortcut in IOI data.
+Part A mean-ablates one neuron at its role position to the ABC mean of the group. The forward pass starts at the first ablated layer from cached clean residuals. It matched the old `ablated_ld` with max difference 0.0. Part B reuses the method code of global_walk_ioi. A literature check found no report of a gender shortcut in IOI data. Negative-set and all-position ablations were dropped for cost.
 
 - Code: playground/ioi_gender/gcommon.py, runa.py, runb.py, analyze_a.py, analyze_b.py, examples.py, check.py, verify.py, make_nb.py
 - Method code: playground/global_walk_ioi/gw.py
 - Outputs: playground/ioi_gender/outa/, outb/, figdata/
 - Notebook: experiments/ioi_gender/ioi_gender.ipynb
-- Compute: Mac (MPS). Colab 0 units.
+- Compute: Mac (MPS).
 
 ## Results
 
@@ -93,21 +81,10 @@ Paired STD minus SAME: GW-LN 0.091 [0.081, 0.101], AtP 0.085 [0.076, 0.095], EAP
 
 ![Circuit methods](images/circuit_methods.png)
 
-## Deviations and bugs
-
-- Part A uses a forward pass from the first ablated layer. It matched the old `ablated_ld` with max difference 0.0.
-- Medians were added next to means. No test changed.
-- Negative-set and all-position ablations were dropped for cost.
-
 ## What we learned
 
-The shortcut is real in GPT-2 small. Same-gender prompts lose about 1 logit of LD against mixed prompts. L11 n2926 has no effect on SAME prompts. Three node methods give 4% to 11% of standard LD to two gender neurons, and this falls by 79% to 84% on SAME. We first concluded that the head circuit does not change, since Wang head recall stayed the same. [Exp-gender-mechanism](Exp-gender-mechanism) later corrected this: the head set is the same, but heads in it carry gender.
+The shortcut is real in GPT-2 small. Standard IOI data mixes name genders, and neuron-level circuits report the gender cue as IOI. Same-gender prompts lose about 1 logit of LD against mixed prompts. L11 n2926 has no effect on SAME prompts. Three node methods give 4% to 11% of standard LD to two gender neurons, and this falls by 79% to 84% on SAME. Wang head recall stays the same, but [Exp-gender-mechanism](Exp-gender-mechanism) shows that heads in that set carry gender.
 
-Weaknesses: one model, one list of 30 names. The gender share counts only 2 pre-named neurons, so it is a lower bound. No edge methods and no ACDC.
+Limits: one model, one list of 30 names. The gender share counts only 2 pre-named neurons, so it is a lower bound. No edge methods and no ACDC.
 
-## Follow-ups
-
-- [Exp-gender-mechanism](Exp-gender-mechanism): where the gap lives.
-- [Exp-gender-edges](Exp-gender-edges): edge-level methods.
-- [Exp-gender-names-models](Exp-gender-names-models): new names and other models.
-- [Exp-mib-ioi-gender](Exp-mib-ioi-gender): the shortcut in the MIB benchmark.
+Next: [Exp-gender-mechanism](Exp-gender-mechanism) locates the gap. [Exp-gender-edges](Exp-gender-edges) adds edge-level methods. [Exp-gender-names-models](Exp-gender-names-models) adds new names and other models. [Exp-mib-ioi-gender](Exp-mib-ioi-gender) checks the MIB benchmark.

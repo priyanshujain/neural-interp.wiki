@@ -1,30 +1,20 @@
 # Exp-gender-names-models: new names and other models
 
-## Summary
+## Goal
 
-- What: we tested the gender gap with 100 new names in GPT-2 small, and in GPT-2 medium, Pythia-410M and Pythia-1.4B.
-- Verdict: behaviour supported in 4 models (N1, N2, M1, P1 pass). M2 fails: no gender neuron in GPT-2 medium top 10.
-- Lesson: the gap is not a quirk of 30 names or of GPT-2, but it shrinks in larger models.
-
-Status: partly supported | Ledger: C41 | Round: 5 | Date: 2026-11-16
-
-## What we set out to do
-
-[Exp-ioi-gender](Exp-ioi-gender) used one list of 30 names and one model. Review round 4, items 2 and 4, said the gap could come from a few names or from GPT-2 small only.
+[Exp-ioi-gender](Exp-ioi-gender) used one list of 30 names and one model. So the gap could come from a few names or from GPT-2 small only. We test the gap with 100 new names in GPT-2 small, and in GPT-2 medium, Pythia-410M and Pythia-1.4B.
 
 ## Hypothesis
 
-Pre-registered claims:
+- Names: with 100 new gender-labelled names, GPT-2 small still has higher LD on MIX than SAME, and L11 n2926 still acts only on MIX.
+- Models: the MIX minus SAME gap exists in GPT-2 medium, Pythia-410M and Pythia-1.4B. In GPT-2 medium, AtP on STD picks at least one gender neuron.
 
-- C-N: with 100 new gender-labelled names, GPT-2 small still has higher LD on MIX than SAME, and L11 n2926 still acts only on MIX.
-- C-M: the MIX minus SAME gap exists in GPT-2 medium, Pythia-410M and Pythia-1.4B. In GPT-2 medium, AtP on STD picks at least one gender neuron.
+## Setup
 
-## Experiment design
-
-- N100 names: 50 female, 50 male common US names, one token in GPT-2 and Pythia, no overlap with the 30 names. Unisex names and common words excluded.
+- N100 names: 50 female, 50 male common US names, one token in GPT-2 and Pythia, no overlap with the 30 names. Unisex names and common words excluded. Virginia is also a US state and was kept.
 - Design as ioi_gender: 12 templates, 72 groups per set, 15 test prompts per group. Generator `default_rng([seed, group, set, 7])`.
 - Part N (GPT-2 small, N100): clean LD per set, mean ablation of L11 n2926 and L5 n1319, 100 random neurons each.
-- Part M (GPT-2 medium, 30 names): AtP selection on STD, seed 0, top 10 nodes at END, S2, S1+1. Test on seeds 1 to 3. Controls on seed 1 only.
+- Part M (GPT-2 medium, 30 names): AtP selection on STD, seed 0, top 10 nodes at END, S2, S1+1. Test on seeds 1 to 3. Controls on seed 1 only. e is multiplied by the sign of the AtP score, as in ioi_gender.
 - Part P (Pythia): behaviour only, both name lists.
 - Thresholds: N1 and M1 and P1, MIX minus SAME lower CI above 0. N2, the G1 rule for L11 n2926. M2, at least 1 candidate passes A1 in MIX, e(SAME) minus e(MIX) upper CI below 0, and e(SAME) at most half of e(MIX).
 
@@ -35,7 +25,7 @@ The script asserts the one-token rule for both tokenizers before any run. Ablati
 - Code: playground/gender_names_models/names.py, partn.py, partm.py, partp.py, analyze_n.py, analyze_m.py, analyze_p.py, make_nb.py
 - Outputs: playground/gender_names_models/outn/, outm/, outp/, figdata/
 - Notebook: experiments/gender_names_models/gender_names_models.ipynb
-- Compute: Mac MPS, plus 0.56 Colab units (L4, about 20 min) for GPT-2 medium seed 1.
+- Compute: Mac MPS, plus 0.56 Colab units (L4, about 20 min) for GPT-2 medium seed 1, groups g2 to g23 (CUDA, fp32).
 
 ## Results
 
@@ -61,19 +51,8 @@ Part M and P, behaviour:
 
 Part M, neurons: none of the 10 STD-selected candidates is a gender neuron. The 4 strong ones (L10 n1028, L10 n882, L13 n3806, L13 n1238) act slightly more on SAME than MIX. The 6 positive candidates remove 0.198 of STD LD. M2 fails.
 
-## Deviations and bugs
-
-- No sign rule for A1 in Part M was pre-registered. e is multiplied by the sign of the AtP score, as in ioi_gender.
-- GPT-2 medium seed 1 groups g2 to g23 ran on a Colab L4 (CUDA, fp32) because the Mac was slow. The rest ran on MPS.
-- Part N outputs first went to a wrong directory because of a `HERE` name clash. Files were moved. No value changed.
-- Note after the run: Virginia (lowest LD, 1.144) is also a US state. It was kept.
-
 ## What we learned
 
-The gap does not depend on the 30-name list. It is larger with 100 names (1.255). Every model shows the gap, and Pythia has separate training data, so it is not a GPT-2 artefact. The gap shrinks with scale in this set. In GPT-2 medium, the top 10 AtP neurons carry no gender. So "circuit methods report the shortcut as a top neuron" holds in GPT-2 small only. Female/female prompts are the weakest pair type (2.892).
+The gap is not a quirk of 30 names or of GPT-2, but it shrinks in larger models. It is larger with 100 names (1.255). Every model shows the gap, and Pythia has separate training data, so it is not a GPT-2 artefact. In GPT-2 medium, the top 10 AtP neurons carry no gender. So "circuit methods report the shortcut as a top neuron" holds in GPT-2 small only. Female/female prompts are the weakest pair type (2.892). Virginia has the lowest LD (1.144).
 
-## Follow-ups
-
-- [Exp-gender-medium-heads](Exp-gender-medium-heads): where the GPT-2 medium gap lives.
-- [Exp-gender-direction](Exp-gender-direction): is it gender or name similarity, on N100 names.
-- [Exp-second-model-ioi-neurons](Exp-second-model-ioi-neurons): the earlier gender-controlled GPT-2 medium neuron run.
+Next: [Exp-gender-medium-heads](Exp-gender-medium-heads) locates the GPT-2 medium gap. [Exp-gender-direction](Exp-gender-direction) tests gender against name similarity on N100 names. [Exp-second-model-ioi-neurons](Exp-second-model-ioi-neurons) is the earlier gender-controlled GPT-2 medium neuron run.

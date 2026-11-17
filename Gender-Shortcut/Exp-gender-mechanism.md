@@ -1,29 +1,17 @@
 # Exp-gender-mechanism: where the MIX minus SAME gap lives in GPT-2 small
 
-## Summary
+## Goal
 
-- What: we located the gender gap with S-swap and IO-swap activation patching, mean ablation and attention reads.
-- Verdict: partly supported. P2 and P3 pass, P1 and P4 fail.
-- Lesson: the gender signal is not in 2 neurons; it flows through S-inhibition heads and head 9.7 to L11 n2926.
-
-Status: partly supported | Ledger: C39 | Round: 5 | Date: 2026-11-16
-
-## What we set out to do
-
-[Exp-ioi-gender](Exp-ioi-gender) found clean LD 3.814 on MIX and 2.802 on SAME. Two named neurons held only a small part of this gap. Review round 4, item 1, asked which components carry the gender signal.
+[Exp-ioi-gender](Exp-ioi-gender) found clean LD 3.814 on MIX and 2.802 on SAME. Two named neurons held only a small part of this gap. We find which components carry the gender signal, with S-swap and IO-swap activation patching, mean ablation and attention reads.
 
 ## Hypothesis
-
-Pre-registered tests:
 
 - P1: the 6 gender neurons jointly explain less than half of G_S.
 - P2: the name-mover class (9.6, 9.9, 10.0) carries gender signal.
 - P3: name movers read gender. Their summed END attention to S2 is lower in Sn than in Sg (mean at most -0.01, CI upper bound below 0).
 - P4: the direct path from the name embeddings carries gender signal.
 
-The graph node choice is post hoc by the pre-registered rule.
-
-## Experiment design
+## Setup
 
 - Model: GPT-2 small. ioi_gender prompts, seeds 1 to 3, 72 groups, 2,160 MIX prompts.
 - Counterfactuals per prompt x (IO a, S b): Sg (S becomes a name of the gender of a), Sn (S becomes a new name of the gender of b), Ig and In for IO. Generator `default_rng([seed, group, 77])`.
@@ -38,10 +26,12 @@ The graph node choice is post hoc by the pre-registered rule.
 
 Names are single tokens, so counterfactuals replace token ids in place. Each component is patched from the Sn run and from the Sg run, and the two LDs are compared. The direct path sends the embedding difference through each head OV circuit with attention and LayerNorm of x fixed. A graph uses mediated edges: `Delta_c - Delta_c(d frozen)`.
 
+An S2-only patch gives S1 and S2 different genders. So S2-only shares mix gender with a S1/S2 mismatch, and the MLP0@S2 share of 2.637 is an artefact. [Exp-gender-paths](Exp-gender-paths) fixes this with joint S1+S2 patches.
+
 - Code: playground/gender_mechanism/gm.py, ma.py, gm_graph.py, analyze.py, analyze_ma.py, analyze_graph.py, examples.py, make_nb.py
 - Outputs: playground/gender_mechanism/out/, outm/, outg/, figdata/
 - Notebook: experiments/gender_mechanism/gender_mechanism.ipynb
-- Compute: Mac (MPS). Colab 0 units.
+- Compute: Mac (MPS).
 
 ## Results
 
@@ -77,19 +67,8 @@ Attention at END: name movers attend to S2 less in MIX by -0.015 [-0.019, -0.012
 | P3 | -0.015, CI upper -0.012 | pass (small effect) |
 | P4 | direct path -0.042 | fail |
 
-## Deviations and bugs
-
-- A star import replaced a path variable. The first 8 groups and 41 mean-ablation files went to playground/ioi_neurons_seeds/out*. They were moved, and the path was fixed.
-- After group 1 0, LD is a dot product with the IO and S unembedding rows. It matched the old code with max difference 0.0.
-- graph.py was renamed gm_graph.py because of a module name clash.
-- Found after the run: an S2-only patch gives S1 and S2 different genders. So S2-only shares mix gender with a S1/S2 mismatch. MLP0@S2 2.637 is an artefact. [Exp-gender-paths](Exp-gender-paths) fixed this.
-
 ## What we learned
 
-The gap enters at the S name tokens (MLP0 and the embedding). It passes through S-inhibition heads 8.10, 7.3, 7.9 and head 9.7. It reaches L11 n2926 and MLP11 at END. Name movers read gender as more attention to IO, not as less attention to S. This corrects [Exp-ioi-gender](Exp-ioi-gender): the Wang head set is the same, but heads in it carry gender. Single-component patch shares exceed 1 and do not add, so they rank components but do not split the gap.
+The gender signal is not in 2 neurons. The gap enters at the S name tokens (MLP0 and the embedding). It passes through S-inhibition heads 8.10, 7.3, 7.9 and head 9.7. It reaches L11 n2926 and MLP11 at END. Name movers read gender as more attention to IO, not as less attention to S. This corrects [Exp-ioi-gender](Exp-ioi-gender): the Wang head set is the same, but heads in it carry gender. Single-component patch shares exceed 1 and do not add, so they rank components but do not split the gap.
 
-## Follow-ups
-
-- [Exp-gender-paths](Exp-gender-paths): S1+S2 joint patches, path patching, joint-patch curve.
-- [Exp-gender-heads-reconcile](Exp-gender-heads-reconcile): one rule for gender heads.
-- [Exp-gender-medium-heads](Exp-gender-medium-heads): the same design in GPT-2 medium.
+Next: [Exp-gender-paths](Exp-gender-paths) adds S1+S2 joint patches, path patching and a joint-patch curve. [Exp-gender-heads-reconcile](Exp-gender-heads-reconcile) sets one rule for gender heads. [Exp-gender-medium-heads](Exp-gender-medium-heads) runs the same design in GPT-2 medium.

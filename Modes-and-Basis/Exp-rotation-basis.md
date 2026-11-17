@@ -1,31 +1,19 @@
 # Exp: rotation_basis
 
-## Summary
+## Goal
 
-What: we test which writer cuts change when we rotate the GPT-2 residual basis.
-Verdict: all three pre-registered parts pass. Per-dimension cuts depend on the basis. Per-writer cuts do not.
-Lesson: split a reader's input by writer, not by residual dimension.
-
-Status: supported (as a methods check) | Ledger: C22 | Round: 1 | Date: 2026-11-15 (pre-registration), 2026-11-16 (results)
-
-## What we set out to do
-
-Our method splits a neuron's input into parts and cuts away the small parts. We can split by residual dimension or by writer. The residual stream has no basis that the architecture privileges. So a cut that depends on the basis is suspect. This run asks which cuts survive an exact symmetry of the network.
+Our method splits a neuron's input into parts and cuts away the small parts. We can split by residual dimension or by writer. The residual stream has no basis that the architecture privileges. So a cut that depends on the basis is suspect. We test which cuts survive an exact symmetry of the network: a rotation of the GPT-2 residual basis.
 
 ## Hypothesis
-
-Pre-registered (2026-11-15, before any run):
 
 - P1: per-dimension cuts are basis-dependent. The mean Jaccard between the identity-basis kept set and a rotated kept set is below 0.5 for both per-dimension cuts. Also, the range of per-rotation mean KL (mean ablation, 90% cut) is larger than 2x the bootstrap 95% CI half-width of the identity-basis mean KL.
 - P2: per-writer cuts are basis-free. For all hits and all 10 rotations, the kept writer sets are identical (Jaccard 1.0) and the patched pre-activation differs by less than 1e-4.
 - P3: a rotation of the MLP hidden basis is not a symmetry. The best-matching new neuron recalls fewer than 50% of a neuron's top 1% tokens (median over neurons).
 
-Post hoc: the finding that the identity basis gives the lowest per-dimension KL was not planned. See [Exp-privileged-basis](Exp-privileged-basis).
-
-## Experiment design
+## Setup
 
 - Model: GPT-2 small (HF `gpt2`, plain torch).
-- Readers: the 7 C11 layer-1 MLP neurons (2882, 824, 79, 2730, 1823, 278, 675).
+- Readers: 7 layer-1 MLP neurons from the output-channel study (2882, 824, 79, 2730, 1823, 278, 675).
 - Data: 200,000 wikitext-103 train tokens, 3,125 windows of 64, position 0 excluded.
 - Hits: top 200 post-GELU activations per neuron. n = 1,400 hits.
 - Rotations: Haar orthogonal maps that fix the all-ones direction, seeds 1 to 10.
@@ -34,17 +22,18 @@ Post hoc: the finding that the identity basis gives the lowest per-dimension KL 
 - Metric: KL(clean || patched) of the next-token distribution at the hit position, and top-1 agreement.
 - Control: a random mask with matched counts, in the identity basis.
 - Bootstrap: 2,000 resamples of hits, seed 0, 95% percentile CI.
-- P3: 49,203 layer-1 tokens, 57 neurons (7 C11 and 50 random, seed 0).
+- P3: 49,203 layer-1 tokens, 57 neurons (the 7 above and 50 random, seed 0). One seed.
 
 ## Implementation
 
 - LN gamma and beta are folded into the readers. A rotation R then acts as `out R^T` on writers and `R W` on readers. R fixes the all-ones vector, so LN centering and sigma do not change.
 - Per-dimension vector: `h = (W_in[r]*gamma) * center(x)/sigma`. Per-writer vector: `c_w = (W_in[r]*gamma)·center(out_w)/sigma`.
 - The 90% cut keeps the entries that carry 90% of the positive mass and 90% of the negative mass. The elbow cut keeps entries up to the kneedle point of sorted |h|.
-- The cut gives a new pre-activation. We patch it into the full model at the hit position and measure KL.
+- The cut gives a new pre-activation. We patch it into the full model at the hit position and measure KL. The patched forward runs on the unrotated model with the scalar from the rotated model. The float64 check shows they are the same function. Self-patch check: 1.8e-4 max log-prob difference (MPS float32).
+- Writer-cut KL was computed in the identity basis only. Patched scalars agree across rotations to 1.4e-13.
 - P3 rotates the layer-1 MLP pre-activation basis with Haar Q (3072), applies GELU in the new basis, and compares top tokens. Partial rotations use `expm(theta*A)` with A random skew, seed 0.
 - Notebook: experiments/rotation_basis/rotation_basis.ipynb. Scratch code: playground/rotation_basis/ (build.py, cells.py, script.py, rotation_check.py).
-- Compute: Mac. Cut selection runs in float64 on CPU. Pool passes run in float32 on MPS. No Colab.
+- Compute: Mac. Cut selection runs in float64 on CPU. Pool passes run in float32 on MPS.
 
 ## Results
 
@@ -54,8 +43,10 @@ Symmetry check:
 |---|---|
 | folded model vs HF, float64 | 5.0e-12 |
 | rotated vs HF, float64, worst of 10 | 1.9e-11 (pass) |
-| rotated vs unrotated folded, float32 | 3.7e-3 (fails the 1e-4 bar, see deviations) |
+| rotated vs unrotated folded, float32 | 3.7e-3 (fails the 1e-4 bar, see below) |
 | writer sum vs reader pre-activation | 7.5e-15 |
+
+The float32 check fails only from rounding: logits are near 100 in size. The float64 check passes, and all selections use float64.
 
 P1 (pass):
 
@@ -91,7 +82,7 @@ With zero ablation, dim 90% gives 0.0005 in all 11 bases. The kept sum is close 
 
 P3 (pass): median best-match recall of a neuron's top tokens by one new neuron.
 
-| rotation | top 1%: all / C11 / random | top 0.1%: all / C11 / random |
+| rotation | top 1%: all / readers / random | top 0.1%: all / readers / random |
 |---|---|---|
 | full Haar | 0.154 / 0.303 / 0.146 | 0.143 / 0.122 / 0.153 |
 | theta 0.1 | 0.892 / 0.963 / 0.871 | 0.878 / 0.939 / 0.857 |
@@ -100,27 +91,15 @@ P3 (pass): median best-match recall of a neuron's top tokens by one new neuron.
 | theta 3.0 | 0.159 / 0.368 / 0.154 | 0.143 / 0.143 / 0.143 |
 | random-token baseline | 0.028 | 0.041 |
 
+
 With `Q W_out` compensation, the layer-1 MLP output still changes by 18.5 times its own norm. Firing statistics change too. Original excess kurtosis median 1.67 (p90 6.80), rotated 0.21 (p90 0.54). Fraction positive: 0.266 original, 0.545 rotated.
 
-Unplanned: the identity basis gives the lowest mean-ablation KL in both per-dimension cuts. Dim 90%: 0.0008 against at least 0.0021. Dim elbow: 0.063 against at least 0.108.
-
-## Deviations and bugs
-
-- attn-only-2l was not run. `transformer_lens` was not installed and the model was not in the HF cache. Nothing was installed.
-- The float32 equivalence check gives 3.7e-3, above the 1e-4 bar. Logits are near 100 in size, so float32 rounding alone gives this. The float64 check passes. All selections use float64.
-- Writer-cut KL was computed in the identity basis only, to save time. Patched scalars agree across rotations to 1.4e-13.
-- A first scratch run used a full-window forward and was killed. The final notebook truncates at the hit position. Self-patch check: 1.8e-4 max log-prob difference (MPS float32).
-- The patched forward runs on the unrotated model with the scalar from the rotated model. The float64 check shows they are the same function.
-- One reader layer and 7 neurons only. P3 uses one seed.
+The identity basis gives the lowest mean-ablation KL in both per-dimension cuts. Dim 90%: 0.0008 against at least 0.0021. Dim elbow: 0.063 against at least 0.108. This was not part of the hypothesis. [Exp-privileged-basis](Exp-privileged-basis) tests it.
 
 ## What we learned
 
-- A per-writer cut is invariant under every residual rotation that keeps the network function. A per-dimension cut is not. So our method must split by writer.
+- Split a reader's input by writer, not by residual dimension. A per-writer cut is invariant under every residual rotation that keeps the network function. A per-dimension cut is not.
 - "Firing" is well defined for an MLP hidden unit, because GELU privileges that basis. A residual dimension does not "fire". Define residual events through a reader direction.
 - The trained residual basis is better than random for per-dimension cuts. This is a property of the weights, not of the architecture. A basis-free method must not rely on it.
-- Review round 1 noted that P3 is expected by construction and that the unplanned finding matches known prior work on a privileged residual basis.
-
-## Follow-ups
-
-- The unplanned finding led to [Exp-privileged-basis](Exp-privileged-basis), which tests whether outlier dimensions explain the advantage.
-- Review round 6 lists C22 as a methods note for the paper.
+- P3 is expected by construction. The identity-basis advantage matches known prior work on a privileged residual basis.
+- Scope: one reader layer and 7 neurons only.

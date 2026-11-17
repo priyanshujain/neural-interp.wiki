@@ -1,31 +1,19 @@
 # Exp: induction_trace
 
-## Summary
+## Goal
 
-- What: a local stream-writer walk traces the induction circuit in `attn-only-2l`, then tests head modes on L1H6.
-- Verdict: refuted as pre-registered. The walk finds L1H6 and ranks L0H3 first, but composition precision is 0.25.
-- Lesson: a 90%-per-sign local cut adds false writers and gives an unfaithful kept model.
-
-Status: refuted | Ledger: C20 (head modes part feeds C27) | Round: 1 | Date: 2026-11-15
-
-## What we set out to do
-
-We wanted to know if the stream-writer walk recovers a known circuit without supervision. The induction circuit in a 2-layer attention-only model is the simplest known ground truth. We also wanted to test if one attention head has several modes with separate causes, as a check on whether heads escape the MLP limit.
+This experiment asks if the local stream-writer walk recovers a known circuit without supervision. The induction circuit in a 2-layer attention-only model is the simplest known ground truth. It also tests if one attention head (L1H6) has several modes with separate causes.
 
 ## Hypothesis
-
-Pre-registered (2026-11-15, before any run):
 
 - A1 recovery: the walk keeps the induction head (recall 1.0, precision at least 0.5) and its previous-token partner on the key edge (composition recall at least 0.8, precision at least 0.5).
 - A2 faithfulness: the kept-writer model has lower KL and higher top-1 agreement than 200 matched random masks (below p5 KL, above p95 top-1) on repeated random tokens (RR) and natural text (NT).
 - B1 selectivity: ablation of mode A writers hurts mode A hits more than mode B hits (sel above the shuffled p95 and above 1.5).
 - B2 output-channel distinctness: the two modes change the head output in different directions (cosine below the shuffled p5).
 
-The positive-sign-only walk and the "trivial" reference model were post hoc.
+## Setup
 
-## Experiment design
-
-- Model: TransformerLens `attn-only-2l` (HF `NeelNanda/Attn_Only_2L512W_C4_Code`), plain-torch port.
+- Model: TransformerLens `attn-only-2l` (HF `NeelNanda/Attn_Only_2L512W_C4_Code`), plain-torch port. All-writers-kept check: KL -1.8e-09, top-1 1.0. RR loss 14.97 nats (first half), 3.36 (second half). The alias mapping was not verified.
 - Data: RR is BOS plus 50 random tokens, repeated once. Fit seed 0, test seed 1, 200 sequences each. Score positions: the second half. NT is WikiText-103 validation, BOS plus 127 tokens, 300 fit and 300 test windows, split by document.
 - Writers into layer 1: token embedding, position embedding, 8 L0 heads, one bias constant. Writers into logits add the 8 L1 heads.
 - Ground truth: previous-token score at least 0.3 (L0), induction score at least 0.3 (L1), from attention on RR test.
@@ -48,13 +36,13 @@ Head modes: hits are the top 2,000 fit positions of L1H6 by direct logit effect,
 
 Code: experiments/induction_trace/induction_trace.ipynb, playground/induction_trace/trace.py, cells.py, build.py, run_nb.py, results.json.
 
-Compute: Mac (MPS), about 2 hours, longest cell 36 minutes. No Colab.
+Compute: Mac (MPS), about 2 hours, longest cell 36 minutes.
 
 ## Results
 
 Ground truth: one previous-token head (L0H3, score 0.512) and one induction head (L1H6, score 0.674). L0H0 has a partial previous-token score of 0.19.
 
-A1 recovery on RR: FAIL.
+A1 recovery on RR: fail.
 
 | Metric | Value | Bar |
 |---|---|---|
@@ -67,7 +55,7 @@ The logit edge kept tok, pos, L0H1, L0H7 and L1H6. L1H6 has a mean logit attribu
 
 NT recovery (no threshold): the logit edge keeps all 8 L1 heads. Head precision 0.125, composition precision 0.045 (1 of 22), recall 1.0.
 
-A2 faithfulness: PASS against random masks.
+A2 faithfulness: pass against random masks.
 
 | Set, ablation | Kept KL [95% CI] | Random KL p5, median | Kept top-1 [95% CI] | Random top-1 median, p95 |
 |---|---|---|---|---|
@@ -86,20 +74,6 @@ Head modes of L1H6: 1,927 of 2,000 hits come from RR. Mode A has 855 hits, mode 
 | B1 sel(B) | 0.927 | p95 1.030, and 1.5 | fail |
 | B2 cosine | 0.9685 | p5 0.9767 | pass, judged artefact |
 
-No figure exists for this run.
-
-## Deviations and bugs
-
-- `transformer_lens` is not in the venv. We ported the model to plain torch. All-writers-kept check: KL -1.8e-09, top-1 1.0. RR loss 14.97 nats (first half), 3.36 (second half). The alias mapping was not verified.
-- The first full run died at the random-mask stage. Swap was almost full (about 27 of 28 GB). We added `torch.mps.empty_cache()` and reran from the start with the same seeds. No metric was seen from the dead run.
-- Post hoc: the positive-sign walk and the trivial reference model.
-
 ## What we learned
 
-The walk sees the induction circuit by rank, but the rule fails it. The negative-sign rule keeps the largest negative writer even when it is near zero. On natural text the local cut keeps every L1 head. The kept model beats weak random masks but agrees with the full model on only 47% of RR top tokens. A writer with a small target-logit effect can still move the rest of the distribution. L1H6 shows one mechanism on its hits. The clustering split hits by strength, not by cause. B2 passed only because S_A and S_B differ by one writer (key pos).
-
-## Follow-ups
-
-- [Exp-ioi-trace](Exp-ioi-trace): the same local walk on GPT-2 IOI.
-- [Exp-global-walk-induction](Exp-global-walk-induction): round 2 replaced the local cut with a global cut.
-- Head modes moved to the head_modes_gpt2 runs (C27).
+The walk sees the induction circuit by rank, but the rule fails it. The negative-sign rule keeps the largest negative writer even when it is near zero. On natural text the local cut keeps every L1 head. The kept model beats weak random masks but agrees with the full model on only 47% of RR top tokens. A writer with a small target-logit effect can still move the rest of the distribution. L1H6 shows one mechanism on its hits. The clustering split hits by strength, not by cause. B2 passed only because S_A and S_B differ by one writer (key pos). [Exp-ioi-trace](Exp-ioi-trace) runs the same walk on GPT-2 IOI. [Exp-global-walk-induction](Exp-global-walk-induction) replaces the local cut with a global cut.

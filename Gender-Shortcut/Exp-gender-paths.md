@@ -1,30 +1,20 @@
 # Exp-gender-paths: joint S1+S2 patches, path patching and a joint-patch curve
 
-## Summary
+## Goal
 
-- What: we fixed the S1/S2 mismatch, path-patched three named edges and built a cumulative joint-patch curve.
-- Verdict: E1 and E2 supported. E3 fails its control. The curve is not a decomposition.
-- Lesson: three edges each carry about half of G_S, but no additive split of the gap exists under this metric.
-
-Status: partly supported | Ledger: C44 | Round: 6 | Date: 2026-11-16
-
-## What we set out to do
-
-Review round 5, blocker 2: single-component shares in [Exp-gender-mechanism](Exp-gender-mechanism) do not add, and S2-only patches mix gender with a S1/S2 mismatch. The aim was S1+S2 patches, edge-level path patching and an additive curve.
+Single-component shares in [Exp-gender-mechanism](Exp-gender-mechanism) do not add, and S2-only patches mix gender with a S1/S2 mismatch. We fix the mismatch with S1+S2 patches, path-patch three named edges and build a cumulative joint-patch curve.
 
 ## Hypothesis
-
-Pre-registered tests:
 
 - J1: MLP0@S12 share has upper CI below 2.637 (the S2-only value).
 - E1: S-inhibition heads 8.10, 7.3, 7.9 to name-mover queries carry gender, control below 0.05.
 - E2: head 9.7 to L11 n2926 at END carries gender, control below 0.05.
 - E3: MLP0@S12 to 8.10, 7.3, 7.9 carries gender, control below 0.05.
-- C1: the curve reaches share 0.9 within 40 components.
-- C2: a pruned set of at most 8 components with share at least 0.8 and lower CI at least 0.7.
-- C3: random sets of the same size have mean share below 0.2.
+- K1: the curve reaches share 0.9 within 40 components.
+- K2: a pruned set of at most 8 components with share at least 0.8 and lower CI at least 0.7.
+- K3: random sets of the same size have mean share below 0.2.
 
-## Experiment design
+## Setup
 
 - Data and gap as Exp-gender-mechanism: GPT-2 small, 72 groups, 2,160 MIX prompts, Sn and Sg counterfactuals.
 - `share = Delta / G_S`. Carrier rule: share at least 0.05 and lower CI above 0.
@@ -40,7 +30,7 @@ Path patching: compute the sender change `d_u = out_u(Sn or Sg) - out_u(x)`. Add
 - Code: playground/gender_paths/pp.py, driver.py, analyze.py, examples.py, make_nb.py
 - Outputs: playground/gender_paths/out/, figdata/
 - Notebook: experiments/gender_paths/gender_paths.ipynb
-- Compute: Mac MPS. Colab 0 units.
+- Compute: Mac MPS.
 
 ## Results
 
@@ -80,20 +70,12 @@ Curve:
 | 4 | M0@S12 | 0.565 [0.478, 0.653] |
 | 40 | M9@S12 | 0.711 [0.619, 0.803] |
 
-C1, C2 and C3 pass formally. The pruned set is {9.7} with share 0.802. Random sets give mean -0.011.
+K1, K2 and K3 pass formally. The pruned set is {9.7} with share 0.802, so it has no edges between members. Random sets give mean -0.011.
 
 ![Mechanism](images/mechanism.png)
 
-## Deviations and bugs
-
-- `pp.py` hit the same star-import path bug as Exp-gender-mechanism. Outputs went to playground/ioi_neurons_seeds/. No file was overwritten. Files were moved.
-- The pruned set has one member, so the pre-registered graph edges between members do not exist. graph_pairs.json is empty.
-
 ## What we learned
 
-The three edges are real and specific, each about half of G_S. The S1/S2 mismatch is fixed. The curve is not monotone. It overshoots to 1.800, then falls to a plateau near 0.7 once MLP0 joins. Opposing parts (10.7, 11.10, L11 n2627) stay clean in partial patches. When an upstream source is patched, they see the change and cancel part of it. So partial joint shares are not a budget. The formal C1 to C3 passes do not mean "9.7 explains 80% of the gap". The goal "additive and clean" was not met.
+The three edges are real and specific, each about half of G_S. E3 fails only on its control. The S1/S2 mismatch is fixed. The curve is not monotone. It overshoots to 1.800, then falls to a plateau near 0.7 once MLP0 joins. Opposing parts (10.7, 11.10, L11 n2627) stay clean in partial patches. When an upstream source is patched, they see the change and cancel part of it. So partial joint shares are not a budget, and no additive split of the gap exists under this metric. The formal K1 to K3 passes do not mean "9.7 explains 80% of the gap".
 
-## Follow-ups
-
-- [Exp-gender-heads-reconcile](Exp-gender-heads-reconcile): one head list.
-- [Exp-gender-medium-heads](Exp-gender-medium-heads): the plateau below 1 led to the context and readout split.
+Next: [Exp-gender-heads-reconcile](Exp-gender-heads-reconcile) sets one head list. [Exp-gender-medium-heads](Exp-gender-medium-heads) follows the plateau below 1 with a context and readout split.

@@ -1,11 +1,9 @@
 **[Home](Home)**
 
-**Overview**
-- [Program-Timeline](Program-Timeline)
-- [Claims-Ledger](Claims-Ledger)
 - [Methods-Glossary](Methods-Glossary)
 
-**Early experiments (round 0)**
+
+**Early experiments**
 - [Exp-mixed4e-55-modes](Exp-mixed4e-55-modes)
 - [Exp-attn-2l-heads](Exp-attn-2l-heads)
 - [Exp-sparse-hits-density](Exp-sparse-hits-density)
@@ -53,12 +51,3 @@
 - [Exp-gender-heads-reconcile](Exp-gender-heads-reconcile)
 - [Exp-mib-ioi-gender](Exp-mib-ioi-gender)
 - [Exp-gender-medium-heads](Exp-gender-medium-heads)
-
-**Reviews**
-- [Review-Round-One](Review-Round-One)
-- [Review-Round-Two](Review-Round-Two)
-- [Review-Round-Three](Review-Round-Three)
-- [Review-Round-Four](Review-Round-Four)
-- [Review-Round-Five](Review-Round-Five)
-- [Review-Round-Six](Review-Round-Six)
-- [Paper-Drafts](Paper-Drafts)

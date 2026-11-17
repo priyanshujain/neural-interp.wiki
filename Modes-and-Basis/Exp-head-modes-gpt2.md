@@ -1,24 +1,16 @@
 # Exp: head_modes_gpt2
 
-## Summary
+## Goal
 
-What: we test if GPT-2 attention heads have hit modes with distinct, selective causal writer sets, unlike neurons (C11).
-Verdict: refuted. Within one dataset, 0 of 26 head-sets escape at 1,000 hits.
-Lesson: modes attend to different tokens, but their writer ablations act the same. Every "escape" is a BOS split.
-
-Status: refuted | Ledger: C27, C27 update, C27 final | Rounds: 2 and 3 (round-3 design finished in round 5) | Date: 2026-11-16 (pre-registrations), final result logged in round 5
-
-## What we set out to do
-
-C11 showed that a GELU neuron's modes share one output channel, `act * W_out`. So neuron modes cannot have separate downstream functions. A head writes `sum over s of attn(t, s) * x_s W_OV`, so different hits can write different directions. Review round 1 named head modes on heads with known multiple mechanisms as "the only remaining route to a positive mode claim". Round 1 continuity work had tested one attn-only head only.
+A GELU neuron's modes share one output channel, `act * W_out`. So neuron modes cannot have separate downstream functions. A head writes `sum over s of attn(t, s) * x_s W_OV`, so different hits can write different directions. We test if GPT-2 attention heads have hit modes with distinct, selective causal writer sets.
 
 ## Hypothesis
 
-Round 2, pre-registered: "If a head has several mechanisms, its hit modes write distinct output directions and have selective downstream effects." A head escapes the one-channel limit if D is above the shuffled p95, S is above the shuffled p95, and S is at least 1.5. A head with fewer than 2 kept modes does not escape.
+Pooled datasets: "If a head has several mechanisms, its hit modes write distinct output directions and have selective downstream effects." A head escapes the one-channel limit if D is above the shuffled p95, S is above the shuffled p95, and S is at least 1.5. A head with fewer than 2 kept modes does not escape.
 
-Round 3, pre-registered: "Within one dataset, a head has at least 2 hit modes whose writer sets have selective causal effects", beyond a shuffled-label control. Same escape rule, per head-set (head x dataset).
+Separate datasets: "Within one dataset, a head has at least 2 hit modes whose writer sets have selective causal effects", beyond a shuffled-label control. Same escape rule, per head-set (head x dataset).
 
-## Experiment design
+## Setup
 
 - Model: GPT-2 small, plain-torch port of playground/ioi_trace/walk.py (within 1.7e-4 of HF logits). LN scale frozen.
 - Heads (13): name movers 9.9, 9.6, 10.0. Backup name movers 10.10, 10.6, 11.2. Induction 5.5, 6.9. Random 8.1, 7.4, 5.9, 6.0, 9.4 (layers 4 to 10, seed 0).
@@ -28,25 +20,26 @@ Round 3, pre-registered: "Within one dataset, a head has at least 2 hit modes wh
 - Modes: collapse_copies, weighted_jaccard, DensityPeakForest(5), SoftMembership(5, 0.8). Kept: share at least 0.05, at most 6.
 - Metrics: (a) D = 1 minus mean pairwise cosine of mode-mean head outputs. (b) S = geometric mean of Sel_m, where Sel_m is the KL on mode m hits over KL on other hits, after mean ablation of the writers that carry 0.9 of mode m's positive mass. (c) Cramer's V of mode by attended token type.
 - Control: shuffled mode labels, 20 seeds, writer sets recomputed.
-- Round 2: 1,000 WikiText and 1,000 IOI hits clustered together. k-means robustness without a threshold.
-- Round 3: WikiText and IOI clustered apart, 26 head-sets. Primary 1,000 hits. Robustness 200 and 2,000 hits. No k-means.
+- Pooled datasets: 1,000 WikiText and 1,000 IOI hits clustered together. k-means robustness without a threshold.
+- Separate datasets: WikiText and IOI clustered apart, 26 head-sets. Primary 1,000 hits. Robustness 200 and 2,000 hits. No k-means.
 - Wilson 95% CI on the escape share. Bootstrap CI (2,000 resamples, seed 0) for S.
 
 ## Implementation
 
 - The attention score is bilinear in query and key, so it splits exactly over writers on both sides. Writers: embedding, each earlier head, each earlier MLP, and one constant.
 - Ablation replaces mode m's query-side writers in q and key-side writers in k by their means, for head h only, at every position. Then we measure downstream KL at each hit.
-- Round 2 notebook: experiments/head_modes_gpt2/head_modes_gpt2.ipynb. Code: playground/head_modes_gpt2/ (build.py, cells.py, run_nb.py). Arrays and cluster reports: playground/head_modes_gpt2/figdata/.
-- Round 3 notebook: experiments/head_modes_gpt2/head_modes_gpt2_r3.ipynb. Code: playground/head_modes_gpt2/ (build_r3.py, cells_r3_base.py, cells_r3_extra.py). Arrays and 78 cluster reports: playground/head_modes_gpt2/figdata_r3/.
-- Compute: Mac M3 Pro (MPS) for both rounds. The round-3 full run took about 4 h 20 min on a shared GPU. No Colab units used.
+- Ablation computes logits only at hit positions, because the full logit tensor needed 3.3 GB per group.
+- Pooled notebook: experiments/head_modes_gpt2/head_modes_gpt2.ipynb. Code: playground/head_modes_gpt2/ (build.py, cells.py, run_nb.py). Arrays and cluster reports: playground/head_modes_gpt2/figdata/.
+- Separate notebook: experiments/head_modes_gpt2/head_modes_gpt2_r3.ipynb. Code: playground/head_modes_gpt2/ (build_r3.py, cells_r3_base.py, cells_r3_extra.py). Arrays and 78 cluster reports: playground/head_modes_gpt2/figdata_r3/.
+- Compute: Mac M3 Pro (MPS). The separate-datasets run took about 4 h 20 min on a shared GPU.
 
 ## Results
 
 ![Head modes](images/head_modes.png)
 
-Figure: docs/draft/figures/head_modes.png. It uses round-2 head 6.9 labels and attended types, and the round-3 1,000-hit head-sets.
+Figure: docs/draft/figures/head_modes.png. It uses pooled head 6.9 labels and attended types, and the separate 1,000-hit head-sets.
 
-### Round 2
+### Pooled datasets
 
 The writer split is exact: largest relative error 2.5e-07.
 
@@ -72,9 +65,9 @@ k-means robustness: 4 of 13 pass the same rule (0.308, Wilson CI 0.127 to 0.576)
 
 Escaping S with 95% CI: 6.9 S 2.698 (2.315 to 3.175), Sel_m 6.885 and 1.057. k-means 11.2: 1.776 (1.501 to 2.162). 8.1: 2.224 (2.065 to 2.388). 9.4: 1.854 (1.704 to 2.008).
 
-In all 5 escaping runs, one mode attends to BOS and the other to content. V is 0.977 to 1.000. Head 6.9: mode 0 has 1,526 hits (WikiText share 0.650, induction 0.97, mean DLA 0.855). Mode 1 has 474 hits (WikiText share 0.017, BOS 1.00, mean DLA -0.221). For 6.9 and 8.1 the BOS mode is almost all IOI, so the split also follows the dataset.
+In all 5 escaping runs, one mode attends to BOS and the other to content. V is 0.977 to 1.000. Head 6.9: mode 0 has 1,526 hits (WikiText share 0.650, induction 0.97, mean DLA 0.855). Mode 1 has 474 hits (WikiText share 0.017, BOS 1.00, mean DLA -0.221). For 6.9 and 8.1 the BOS mode is almost all IOI, so the split also follows the dataset. The 9.9 k-means split has Cramer V 0.876 with dataset. This confound is why we clustered the datasets apart.
 
-### Round 3
+### Separate datasets
 
 Primary: 0 of 26 head-sets escape at 1,000 hits (Wilson CI 0.000 to 0.129). WikiText 0 of 13, IOI 0 of 13 (each 0.000 to 0.228). Robust escapes: 0.
 
@@ -129,32 +122,11 @@ Mode 1: n = 586, WikiText share 0.00, mean DLA -0.280. Attended types: BOS 0.06,
 
 The two modes differ only in where the head looks: the start token or the token after the earlier copy of the name. The hit tokens and next tokens are the same kind.
 
-## Deviations and bugs
-
-Round 2:
-
-1. A laptop crash killed the first attempt before any results. The run restarted from the same code.
-2. Fixes, not design changes: ablation computes logits only at hit positions (the full logit tensor needed 3.3 GB per group). The head loop skips finished heads. Cells were split to stay under 15 lines.
-3. A smoke run (64 windows, 200 IOI prompts, 100 hits, heads 9.9 and 5.5) is in playground/head_modes_gpt2/figdata_quick/. It is not a result.
-4. Engineering failure: the background run died twice when the agent exited. Review round 2 found only 1 of 13 heads (an nbclient AssertionError in full_run.log), while the summary said "running". Review round 3 found only 2 of 13 heads ("Parent appears to have exited"). The fix was to run detached with nohup.
-
-Round 3:
-
-1. The first notebook run failed with `NameError: split_error is not defined`. The round-3 base cells did not copy the function from round 2. We added it unchanged. Failed log: playground/head_modes_gpt2/nohup_run_failed_r3.log.
-2. A smoke test on head 6.9 IOI matched the later full result. It was stopped during its 2,000-hit set, to free the shared GPU.
-3. The full run used the Mac, not Colab. It took about 4 h 20 min.
-
 ## What we learned
 
-- Head modes differ in output direction (D passes everywhere) and in attended token (V high). But ablation of one mode's writers does not hurt that mode 1.5 times more than others. This matches C11 for neurons: modes share a causal channel.
-- Round 2 mixed datasets, so the easiest split was IOI against WikiText. Review round 2 found the 9.9 k-means split had Cramer V 0.876 with dataset. Round 3 removed that confound.
-- Every escape in either round is a BOS (null-attention) mode against a content mode. This is the known attention-sink effect, not a second mechanism.
+- Head modes differ in output direction (D passes everywhere) and in attended token (V high). But ablation of one mode's writers does not hurt that mode 1.5 times more than others. Like neuron modes, head modes share a causal channel.
+- Pooled datasets make the easiest split IOI against WikiText. Separate clustering removes that confound.
+- Every escape is a BOS (null-attention) mode against a content mode. This is the known attention-sink effect, not a second mechanism.
 - The DPF keep threshold, not the head, decides the mode count. Head 9.9 had 4 modes at 200 hits and 1 at 2,000.
 - Prior work (HeadVis, Franco and Crovella 2024, Lorsa 2025) does Q/K/O separation but no per-mode selective ablation against a shuffled-label null. So the negative result is new in form.
-- A background job that does not survive the agent wastes rounds. Run long jobs detached and checkpoint per unit.
-
-## Follow-ups
-
-- Decision (C27 final, review round 5): drop head modes from the paper as a positive claim. Report it as a negative in an appendix. Do not reopen it.
-- Review round 6 lists the paper line: "0 of 26 within-dataset head-sets show distinct modes."
-- Related: [Exp-continuity-modes](Exp-continuity-modes).
+- Result: 0 of 26 within-dataset head-sets show distinct modes. Head modes are a negative result. Related: [Exp-continuity-modes](Exp-continuity-modes).

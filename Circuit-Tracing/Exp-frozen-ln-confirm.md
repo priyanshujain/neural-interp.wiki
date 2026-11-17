@@ -1,24 +1,14 @@
 # Exp: frozen_ln_confirm
 
-## Summary
+## Goal
 
-- What: a held-out, 3-seed, 3-task test of AtP with the LayerNorm scale frozen (AtP-LN) against AtP.
-- Verdict: refuted. At 5% AtP-LN wins on greater-than only, ties on IOI and loses on SVA.
-- Lesson: the round-2 IOI gain was in-sample and one seed. Frozen LN helps only at small budgets.
-
-Status: refuted | Ledger: C32 | Round: 3 | Date: 2026-11-16
-
-## What we set out to do
-
-In round 2 ([Exp-global-walk-ioi](Exp-global-walk-ioi)), GW-LN gave F 0.984 at 5% against 0.870 for AtP on IOI. That was in-sample and one seed. We wanted a clean test on held-out prompts, new seeds and more tasks. A literature check first showed that AtP-LN is the LN part of RelP (arXiv 2508.21258) and GIM (arXiv 2505.17630). So it is not a new method. The open question was whether this one part alone beats AtP.
+On IOI, [Exp-global-walk-ioi](Exp-global-walk-ioi) gave GW-LN an F of 0.984 at 5%, against 0.870 for AtP. That result was in-sample and one seed. This experiment tests AtP with the LayerNorm scale frozen (AtP-LN) against AtP on held-out prompts, three seeds and three tasks. AtP-LN is the LN part of RelP (arXiv 2508.21258) and GIM (arXiv 2505.17630), so it is not a new method. The question is whether this one part alone beats AtP.
 
 ## Hypothesis
 
-Pre-registered: at a 5% node budget, AtP-LN gives a kept set with smaller |1 - F| on held-out prompts than AtP, on IOI, greater-than and subject-verb agreement (SVA). Pass if the CI lower bound of `D = err(AtP) - err(AtP-LN)` is above 0 on all three tasks.
+At a 5% node budget, AtP-LN gives a kept set with smaller |1 - F| on held-out prompts than AtP, on IOI, greater-than and subject-verb agreement (SVA). Pass if the CI lower bound of `D = err(AtP) - err(AtP-LN)` is above 0 on all three tasks.
 
-The per-budget pattern (small budgets help) is a post hoc reading.
-
-## Experiment design
+## Setup
 
 - Model: GPT-2 small, port from playground/global_walk_ioi/gw.py.
 - Data seeds 1, 2, 3. Each seed has a fit split (masks) and a test split (F).
@@ -26,7 +16,7 @@ The per-budget pattern (small budgets help) is a post hoc reading.
 - Greater-than: "The {noun} lasted from the year {XX}{YY} to the year {XX}", 200 fit, 200 test. Counterfactual YY = 01. Metric: probability difference PD.
 - SVA: "The {N1} near the {N2}", next token " is" or " are". 200 fit, 200 test. Counterfactual swaps N1 number. Metric LD.
 - Node level: top 1, 2, 5, 10% by |score|. Head level: top 7, 14, 29 heads.
-- Methods: AtP, AtP-LN, EAP-IG, EAP-IG-LN, RelP, Random (10 seeds).
+- Methods: AtP, AtP-LN, EAP-IG, EAP-IG-LN, RelP, Random (10 seeds). Random appears at node level only.
 - Primary metric: `err = |1 - F|` on the test split, 5% budget. Overshoot counts as error.
 - Bootstrap: 10,000 resamples over test prompts, stratified by seed and group, seed 0.
 
@@ -39,9 +29,11 @@ Each node has a gate: output `m + g (out - m)`. Score = `d metric / d gate` at g
 - EAP-IG: mean over 8 midpoints `alpha = (k + 0.5) / 8`. EAP-IG-LN adds detached sigma.
 - RelP: detached sigma plus GELU identity rule `act = pre * stopgrad(gelu(pre) / pre)`.
 
+Edge-level scores were not run.
+
 Code: playground/frozen_ln_confirm/fl.py, data.py, run.py, analyze.py, make_nb.py. Outputs: playground/frozen_ln_confirm/out/*.pt, figdata/summary.json, run.log. Notebook: experiments/frozen_ln_confirm/frozen_ln_confirm.ipynb.
 
-Compute: Mac, about 55 minutes, GPU shared. No Colab.
+Compute: Mac, about 55 minutes, GPU shared.
 
 ## Results
 
@@ -55,7 +47,7 @@ Primary test, 5% node budget:
 | greater-than | 0.066 | 0.018 | +0.047 [+0.039, +0.054] | yes |
 | SVA | 0.037 | 0.457 | -0.420 [-0.464, -0.354] | no |
 
-Verdict: FAIL. On IOI, AtP F at 5% is 1.000, 0.991, 0.971 per seed. AtP-LN overshoots: 1.123, 1.066, 1.043. On SVA, AtP-LN collapses on seed 2 (F = -0.156).
+The hypothesis fails. On IOI, AtP F at 5% is 1.000, 0.991, 0.971 per seed. AtP-LN overshoots: 1.123, 1.066, 1.043. On SVA, AtP-LN collapses on seed 2 (F = -0.156).
 
 err at node budgets (mean over seeds):
 
@@ -76,23 +68,10 @@ err at node budgets (mean over seeds):
 
 Random err lies between 0.819 and 1.499. EAP-IG-LN values are in the source writeup.
 
-Paired D at 2%: IOI +0.091 [0.063, 0.115], greater-than +0.123 [0.111, 0.137], SVA +0.153 [0.047, 0.242]. At 10% all three CIs include 0 or sit below it.
+Paired D at 2%: IOI +0.091 [0.063, 0.115], greater-than +0.123 [0.111, 0.137], SVA +0.153 [0.047, 0.242]. At 10% all three CIs include 0 or sit below it. The small-budget pattern is a post hoc reading.
 
 Head level, k = 29: AtP-LN is worse than AtP on all three tasks (D -0.032, -0.049, -0.099). Wang head recall at k = 26, seeds 1/2/3: AtP 18/19/19, AtP-LN 21/19/18, RelP 19/20/18. All p < 2e-8.
 
-No figure exists for this run.
-
-## Deviations and bugs
-
-- The first launch crashed: `torch.load` refused a saved SVA unit with numpy arrays (weights_only default). The resume rule changed to skip existing files. No result was read before the change.
-- Edge-level scores (review round 2 item 1) were not run.
-- Random appears at node level only.
-
 ## What we learned
 
-Frozen LN helps at 1% to 2%, where AtP underestimates nodes whose effect passes through LN. At 5% the gain holds on greater-than only. The round-2 IOI gain did not replicate, because round 2 was in-sample, one seed, and did not penalise overshoot. SVA has 6 positions, so a 5% budget keeps few nodes per position and one node can flip the sign. The ranking flips across budgets, so a single-budget claim is fragile. The paper must not claim frozen-LN AtP as a general fix.
-
-## Follow-ups
-
-- [Exp-ioi-neurons-seeds](Exp-ioi-neurons-seeds): GW-LN against AtP on 3 IOI seeds (the I1 test).
-- [Exp-global-walk-ioi](Exp-global-walk-ioi): the round-2 source of the claim.
+Frozen LN helps at 1% to 2%, where AtP underestimates nodes whose effect passes through LN. At 5% the gain holds on greater-than only. The earlier IOI gain did not replicate. That run was in-sample and one seed, and it did not penalise overshoot. SVA has 6 positions, so a 5% budget keeps few nodes per position. One node can then flip the sign. The ranking flips across budgets, so a single-budget claim is fragile. Frozen-LN AtP is not a general fix. [Exp-ioi-neurons-seeds](Exp-ioi-neurons-seeds) tests GW-LN against AtP on 3 IOI seeds.

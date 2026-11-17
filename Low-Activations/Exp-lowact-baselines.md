@@ -1,26 +1,18 @@
 # Exp-lowact-baselines: low-activation share under zero, mean and resample ablation
 
-## Summary
-
-- What: we repeated the low-activation Shapley split under mean, zero and resample ablation, on two split seeds, plus random neurons.
-- Verdict: supported per neuron in all 12 cells. A post hoc check showed the layer-sum wording is false in early layers.
-- Lesson: the per-neuron share is not a property of mean ablation, but one or two neurons dominate the summed effect.
-
-Status: supported (per neuron). Ledger: C37. Round: 4. Date: 2026-11-16.
-
 ![Low activations](images/low_activations.png)
 
-## What we set out to do
+## Goal
 
-The round-3 review said the [Exp-lowact-rerun](Exp-lowact-rerun) result may be a property of mean ablation. Positions near the mean get small patches by construction. The review also asked for random neurons and a second data seed.
+The [Exp-lowact-rerun](Exp-lowact-rerun) result may be a property of mean ablation. Positions near the mean get small patches by construction. We repeat the low-activation Shapley split under mean, zero and resample ablation. We add random neurons and a second split seed.
 
 ## Hypothesis
 
-Pre-registered primary claim, top group: in each of 12 cells (3 ablation types x 2 layers x 2 data seeds), mean s_L at p90 has a CI lower bound of at least 0.15, and mean s_L at p97.5 has a CI lower bound of at least 0.30. In words: "positions near the baseline hold at least 15% of a neuron's ablation effect, and a p97.5 sample misses at least 30%." The random group uses the same thresholds as a descriptive test only.
+Top group: in each of 12 cells (3 ablation types x 2 layers x 2 data seeds), mean s_L at p90 has a CI lower bound of at least 0.15. Mean s_L at p97.5 has a CI lower bound of at least 0.30. In words: "positions near the baseline hold at least 15% of a neuron's ablation effect, and a p97.5 sample misses at least 30%." The random group uses the same thresholds as a descriptive test only.
 
-The effect-weighted share was post hoc, from the round-4 review.
+The effect-weighted share is a post hoc check.
 
-## Experiment design
+## Setup
 
 - Model: GPT-2 small, MLP layers 1 and 5, post-GELU input of `mlp.c_proj`.
 - Top group: the same top-50 damage neurons per layer as lowact_rerun.
@@ -35,13 +27,15 @@ The effect-weighted share was post hoc, from the round-4 review.
 
 Each type sets `a_t` to a replacement `r_t` at the masked positions. The Shapley low share is `s_L = phi_L / v(all)` with `phi_L = 0.5 * (v(L) + v(all) - v(H))`. The seed-0 mean-ablation top-group values reuse the lowact_rerun checkpoints. A reproduction check on L1 neuron 342 gave v(all) = 1.9457034628e-04, the same to all printed digits.
 
+Only 35 of 50 random neurons per layer ran, on seed 0 only, because the compute cap ended the run. The top group is complete.
+
 Code: playground/lowact_baselines/build_nb.py, playground/lowact_baselines/analyze.py, playground/lowact_baselines/examples.py. Notebook: experiments/lowact_baselines/lowact_baselines.ipynb. Outputs: playground/lowact_baselines/summary.json, playground/lowact_baselines/figdata/lowact_baselines.npz, figdata/neuron_table.json, figdata/examples.json. Compute: Colab L4, fp32 without TF32, about 2 h, about 3.9 units against a 4-unit cap. A timed slice gave 10 s per neuron and type in L1 and 8 s in L5.
 
 ## Results
 
-Floor passes in every cell. The identity hook gives KL 0.0. The smallest top-group v(all) is 1.65e-05. The smallest random-group v(all) is 9.16e-08, 37 times the L1 floor.
+The floor passes in every cell. The identity hook gives KL 0.0. The smallest top-group v(all) is 1.65e-05. The smallest random-group v(all) is 9.16e-08, 37 times the L1 floor.
 
-Primary claim holds in all 12 cells. Top 50 neurons, mean s_L with CI, median in brackets:
+The hypothesis holds in all 12 cells. Top 50 neurons, mean s_L with CI, median in brackets:
 
 | seed | type | layer | s_L p90 [CI] (median) | s_L p97.5 [CI] (median) | pass |
 |---|---|---|---|---|---|
@@ -71,22 +65,12 @@ Random group (seed 0, 35 neurons per layer, descriptive):
 | resample | 1 | 3.46e-05 | 0.325 [0.261, 0.387] (0.436) | 0.551 [0.457, 0.640] (0.718) | 11.7 |
 | resample | 5 | 5.42e-05 | 0.223 [0.178, 0.272] (0.175) | 0.465 [0.393, 0.540] (0.488) | 42.4 |
 
-Post hoc (round-4 review): the KL-weighted low share at p90 is 0.019 (mean), 0.025 (zero), 0.083 (resample) in L1, and 0.110, 0.493, 0.170 in L5. Seed 1 is within 0.007.
+Post hoc: the KL-weighted low share at p90 is 0.019 (mean), 0.025 (zero), 0.083 (resample) in L1, and 0.110, 0.493, 0.170 in L5. Seed 1 is within 0.007.
 
 Examples: L5 n29 (top activations on "British", "England", "naval") has low-region positions on "Lieutenant", "fleet", "Japanese". These are close to the top theme. For L5 n2526 the low examples show no clear theme.
 
-## Deviations and bugs
-
-- Budget cut: only 35 of 50 random neurons per layer ran, seed 0 only. The 4-unit cap ended the run. The top group is complete.
-- Four run cells were added on Colab during the run.
-- Two Colab `run_cell` calls of about 30 minutes lost their MCP connection. The kernel kept running, and we checked progress in R2.
-- The pre-registration did not fix which contexts to show.
-- Another agent's runtime was active during the first hour, so the balance drop (194.16 to 189.31) is shared.
-
 ## What we learned
 
-The per-neuron result does not depend on mean ablation: zero and resample give the same or larger shares. Zero ablation cannot carry a claim about low activations. GELU outputs sit mostly between -0.17 and 0, so zero ablation shifts every position by a constant offset. The weighted check changed the reading. In early layers one neuron holds about half the summed effect and acts almost only at high activations. So "for a typical top-damage neuron, the near-baseline 90% hold 21% to 31% of its effect" holds. "Most of the summed MLP effect in a layer sits at low activations" is false in early layers. Seed 1 reuses the same 1M tokens, so it is a split seed, not a data replication.
+The per-neuron result does not depend on mean ablation. Zero and resample give the same or larger shares. Zero ablation cannot carry a claim about low activations. GELU outputs sit mostly between -0.17 and 0, so zero ablation shifts every position by a constant offset. The weighted check changes the reading. In early layers one neuron holds about half the summed effect and acts almost only at high activations.
 
-## Follow-ups
-
-The round-4 review asked for a pre-registered weighted share with CIs: [Exp-lowact-weighted](Exp-lowact-weighted). The same claim in a larger model: [Exp-second-model-lowact](Exp-second-model-lowact).
+So "for a typical top-damage neuron, the near-baseline 90% hold 21% to 31% of its effect" holds. "Most of the summed MLP effect in a layer sits at low activations" is false in early layers. Seed 1 reuses the same 1M tokens, so it is a split seed, not a data replication. The weighted share gets its own test in [Exp-lowact-weighted](Exp-lowact-weighted). The same claim in a larger model is in [Exp-second-model-lowact](Exp-second-model-lowact).

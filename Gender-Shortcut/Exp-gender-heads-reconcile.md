@@ -1,30 +1,22 @@
 # Exp-gender-heads-reconcile: one rule for "gender head"
 
-## Summary
+## Goal
 
-- What: we set one rule for gender heads and reran the edge analysis of Exp-gender-edges with the new list.
-- Verdict: supported, weaker for EAP. R1 and R2 pass. EAP fails at k 50.
-- Lesson: with central IOI heads in the list, the edge shift is a small change on a large base.
-
-Status: supported | Ledger: C45 | Round: 6 | Date: 2026-11-16
-
-## What we set out to do
-
-Review round 5, item 4. [Exp-gender-edges](Exp-gender-edges) selected 7 heads by relative mean-ablation e. [Exp-gender-mechanism](Exp-gender-mechanism) ranked 9.7, 8.10, 7.3, 7.9 top by patching. 8.10 and 7.9 were missing from the edge list. The paper needs one list.
+[Exp-gender-edges](Exp-gender-edges) selected 7 heads by relative mean-ablation e. [Exp-gender-mechanism](Exp-gender-mechanism) ranked 9.7, 8.10, 7.3, 7.9 top by patching. 8.10 and 7.9 were missing from the edge list. We set one rule for gender heads and rerun the edge analysis with the new list.
 
 ## Hypothesis
 
-Pre-registered rule: a head is a gender head if both hold.
+A head is a gender head if both hold:
 
 - A: S-swap patch share at least 0.05 and lower CI above 0.
 - B: absolute mean-ablation drop MIX minus SAME at least 0.05 logits and lower CI above 0.
 
-The edge result "still holds" if both pass:
+The edge result still holds if both pass:
 
 - R1: EAP k 200, STD minus SAME gender fraction lower CI above 0 and above the random p95.
 - R2: ACDC tau 0.01, the same test.
 
-## Experiment design
+## Setup
 
 - Model: GPT-2 small. Seed-4 data of Exp-gender-edges, 24 groups, 30 prompts per group and set. These prompts built no circuit.
 - Test A: S-swap patch of each head z at all positions, as Exp-gender-mechanism. Generator `default_rng([4, group, 77])`.
@@ -36,8 +28,8 @@ The edge result "still holds" if both pass:
 
 - Code: playground/gender_heads_reconcile/ghr_patch.py, ghr_analyze.py, ghr_examples.py, make_nb.py
 - Outputs: playground/gender_heads_reconcile/out/, figdata/
-- Notebook: experiments/gender_heads_reconcile/gender_heads_reconcile.ipynb
-- Compute: Mac MPS. Colab 0 units.
+- Notebook: experiments/gender_heads_reconcile/gender_heads_reconcile.ipynb (loads per-group checkpoints of the detached run)
+- Compute: Mac MPS.
 
 ## Results
 
@@ -67,15 +59,8 @@ Old edge heads that now fail: L3H6 (share 0.039), L5H10 (B 0.010, CI includes 0)
 
 EAP at k 50: -0.0011 [-0.0108, 0.0089], fails.
 
-## Deviations and bugs
-
-None in method. The notebook loads per-group checkpoints of the detached run.
-
 ## What we learned
 
-One rule gives one list of 10 heads. The top of the list is stable (9.7, 8.10, 7.3, 7.9, 6.0) and the tail is soft. The edge result holds, but it is weaker for EAP: about 2.7 of 200 edges, and absent at k 50. ACDC is now the stronger method, but it uses 16 groups, one seed and one tau. The random control is not matched for head centrality. Review round 6 called the edge claim the weakest claim in the paper. The L9H7 to L11 n2926 edge frequency does not depend on the head list and stays the primary edge result.
+One rule gives one list of 10 heads. The top of the list is stable (9.7, 8.10, 7.3, 7.9, 6.0) and the tail is soft. The edge result holds, but it is weaker for EAP: about 2.7 of 200 edges, and absent at k 50. With central IOI heads in the list, the edge shift is a small change on a large base. ACDC is now the stronger method, but it uses 16 groups, one seed and one tau. The random control is not matched for head centrality, so the edge result is the weakest gender result. The L9H7 to L11 n2926 edge frequency does not depend on the head list and stays the primary edge result.
 
-## Follow-ups
-
-- [Exp-gender-edges](Exp-gender-edges): the original numbers this run replaces in C40.
-- [Exp-gender-medium-heads](Exp-gender-medium-heads): head-level test in GPT-2 medium.
+These numbers replace the edge numbers in [Exp-gender-edges](Exp-gender-edges). [Exp-gender-medium-heads](Exp-gender-medium-heads) runs the head-level test in GPT-2 medium.

@@ -1,56 +1,46 @@
 # Exp: ioi_neurons_seeds
 
-## Summary
+## Goal
 
-- What: causal test of the top 10 IOI writer neurons, and a 3-seed held-out rerun of round-2 method comparisons.
-- Verdict: Part A supported (10 of 10 neurons). Part B: 9 of 11 conclusions hold, I5 and J3 do not.
-- Lesson: the neurons are causal, but the two most-cited ones act through a gender cue.
-
-Status: supported (Part A, C34) | supported with 2 exceptions (Part B, C35) | Round: 3 | Date: 2026-11-16
-
-## What we set out to do
-
-Review round 2 items 5 and 6 asked two things. First, are the MLP neurons at the top of the round-2 writer graph causal? Second, do the round-2 IOI and induction conclusions survive new seeds and held-out splits? Sources were [Exp-global-walk-ioi](Exp-global-walk-ioi) and [Exp-global-walk-induction](Exp-global-walk-induction).
+This experiment asks two things. First, are the MLP neurons at the top of the IOI writer graph in [Exp-global-walk-ioi](Exp-global-walk-ioi) causal? Second, do the IOI and induction conclusions of [Exp-global-walk-ioi](Exp-global-walk-ioi) and [Exp-global-walk-induction](Exp-global-walk-induction) survive new seeds and held-out splits?
 
 ## Hypothesis
 
-Part A, pre-registered: the positive-score candidates are causally needed for IOI. Mean ablation of each alone, and of the positive set, lowers LD more than matched random neurons.
+Part A: the positive-score candidates are causally needed for IOI. Mean ablation of each alone, and of the positive set, lowers LD more than matched random neurons.
 
 - A1 (per neuron): sign(score) times e at least 0.02, and above the p99 of |e| over 100 random neurons.
 - A2 (6 positive neurons together): e at least 0.10, CI lower bound above 0, above the p95 of 100 random sets.
 
-Part B, pre-registered "holds" rules: I1 to I5 (IOI), J1 to J3 (attn-only-2l), K1 to K4 (GPT-2 induction). Each rule must hold in every seed.
+Part B: "holds" rules I1 to I5 (IOI), J1 to J3 (attn-only-2l), K1 to K4 (GPT-2 induction). Each rule must hold in every seed.
 
-Post hoc: the split of neuron effects by name gender (`gender.py`), added after I read the outputs of L11 n2926.
-
-## Experiment design
+## Setup
 
 - Model: GPT-2 small; attn-only-2l for J tests.
-- IOI data: seeds 1, 2, 3. Per group: 15 fit, 15 test, 40 ABC prompts. 48 groups, 720 test prompts. Round 2 used seed 0, so Part A data is held out.
+- IOI data: seeds 1, 2, 3. Per group: 15 fit, 15 test, 40 ABC prompts. 48 groups, 720 test prompts. The source experiment used seed 0, so Part A data is held out.
 - Induction data: RR fit and test pairs (2, 3), (4, 5), (6, 7).
-- Candidates: top 10 (layer, neuron, role position) by |summed GW-LN score| from round-2 seed-0 arrays.
+- Candidates: top 10 (layer, neuron, role position) by |summed GW-LN score| from the seed-0 arrays of [Exp-global-walk-ioi](Exp-global-walk-ioi).
 - Part A metric: `e = (LD_clean - LD_ablated) / LD_clean`, mean over 48 groups.
 - Controls: 100 random neurons per candidate (same layer and position, seed 0); 100 matched random sets (seed 1).
-- Part B: GW, GW-LN, AtP, EAP-IG, LOC as in round 2, fit on fit prompts, F on test prompts. Random 5 draws (IOI), 30 draws (GPT-2 induction).
+- Part B: GW, GW-LN, AtP, EAP-IG, LOC as in [Exp-global-walk-ioi](Exp-global-walk-ioi), fit on fit prompts, F on test prompts. Random 5 draws (IOI), 30 draws (GPT-2 induction). These are fewer random draws than the source experiments.
 - Bootstrap: 10,000 resamples over groups (IOI), 1,000 over sequences (induction), seed 0.
 
 ## Implementation
 
-Part A replaces a neuron's GELU output at its role position with the group's ABC mean there. Attention and LN stay live. Secondary: ablation at all positions. The neuron read uses 200,000 WikiText-103 validation tokens for top contexts, and `W_out[n]` times ln_f weight times `W_U` for output tokens.
+Part A replaces a neuron's GELU output at its role position with the group's ABC mean there. Attention and LN stay live. Secondary: ablation at all positions. The neuron read uses 200,000 WikiText-103 validation tokens for top contexts, and `W_out[n]` times ln_f weight times `W_U` for output tokens. A split of neuron effects by name gender (`gender.py`) was added post hoc, after a read of the outputs of L11 n2926.
 
 Part B reuses playground/global_walk_ioi/gw.py and playground/global_walk_induction/attn.py, gpt2.py. It adds GW-sum: for each head, the sum of |grad| over every edge where it is writer or reader.
 
 Code: playground/ioi_neurons_seeds/common.py, parta.py, analyze_a.py, read.py, gender.py, runb_ioi.py, analyze_b.py, runb_attn.py, runb_gpt2.py, analyze_ind.py, rerank_r2.py, make_nb.py, candidates.json. Figure data: playground/ioi_neurons_seeds/figdata/. Notebook: experiments/ioi_neurons_seeds/ioi_neurons_seeds.ipynb.
 
-Compute: Mac. No Colab session (cap 0).
+Compute: Mac.
 
 ## Results
 
 ### Part A: IOI writer neurons
 
-Mean clean LD 3.22.
+Mean clean LD 3.22. The AtP prediction column uses this pooled clean LD of the new test prompts. The source score column comes from [Exp-global-walk-ioi](Exp-global-walk-ioi).
 
-| Neuron | Position | Round-2 score | e [95% CI] | Control p99 | AtP prediction | A1 |
+| Neuron | Position | Source score | e [95% CI] | Control p99 | AtP prediction | A1 |
 |---|---|---|---|---|---|---|
 | L6 n330 | S2 | +4.96 | +0.083 [0.078, 0.088] | 0.0075 | +0.096 | pass |
 | L5 n1864 | S2 | -4.19 | -0.062 [-0.081, -0.044] | 0.0034 | -0.081 | pass |
@@ -116,21 +106,6 @@ F_mean on test prompts, pooled over 48 groups:
 - J1 holds. J2 holds. J3 does not hold: AtP-edge fails A1 in pair (2, 3) through L0H4.
 - K1 holds. K2 does not hold: GW-sum finds 6 previous-token heads over 3 pairs, GW-first 9. K3 holds. K4 holds.
 
-No figure exists for this run.
-
-## Deviations and bugs
-
-- The first attn-only-2l launch hung for about 25 minutes on a Hugging Face Hub request. It was killed before any result and restarted with `HF_HUB_OFFLINE=1`.
-- The AtP prediction column uses the pooled clean LD of the new test prompts (3.22).
-- Post hoc gender split, added after reading L11 n2926 outputs.
-- No modes, so no cluster report.
-- Random controls use fewer draws than round 2 (5 for IOI, 30 for GPT-2 induction).
-
 ## What we learned
 
-The writer walk points to real causal neurons. The 6 positive neurons remove 29% of LD, against at most 1.2% for random sets. But the prompt set mixes genders at random, and the two most-cited neurons help only through a gender cue. That is a confound in IOI prompt design, found post hoc. Most round-2 method conclusions survive new seeds. Equal head recall across read directions is seed dependent. AtP-edge passing A1 is seed dependent. Summed-edge ranking does not fix the weak recall of previous-token heads, so first-appearance ranking did not create the induction-head advantage. Held-out AtP (0.980) is higher than round-2 in-sample AtP (0.870), so the GW-LN gap shrinks.
-
-## Follow-ups
-
-- [Exp-ioi-gender](Exp-ioi-gender): round 4 tests the gender reading.
-- [Exp-frozen-ln-confirm](Exp-frozen-ln-confirm): the same-round test of frozen LN on other tasks.
+The writer walk points to real causal neurons. The 6 positive neurons remove 29% of LD, against at most 1.2% for random sets. But the prompt set mixes genders at random, and the two most-cited neurons help only through a gender cue. That is a confound in IOI prompt design, found post hoc. [Exp-ioi-gender](Exp-ioi-gender) tests this reading. Most method conclusions survive new seeds. Equal head recall across read directions is seed dependent. AtP-edge passing A1 is seed dependent. Summed-edge ranking does not fix the weak recall of previous-token heads. So first-appearance ranking did not create the induction-head advantage. Held-out AtP (0.980) is higher than the in-sample AtP of [Exp-global-walk-ioi](Exp-global-walk-ioi) (0.870), so the GW-LN gap shrinks.
