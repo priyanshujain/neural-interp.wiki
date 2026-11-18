@@ -32,6 +32,8 @@
 - [Exp-continuity-modes](Exp-continuity-modes)
 - [Exp-head-modes-gpt2](Exp-head-modes-gpt2)
 - [Exp-inception-k](Exp-inception-k)
+- [Exp-rotation-tail](Exp-rotation-tail)
+- [Exp-topk-basis](Exp-topk-basis)
 
 **Low activations**
 - [Exp-sampling-lowact](Exp-sampling-lowact)
@@ -39,6 +41,10 @@
 - [Exp-lowact-baselines](Exp-lowact-baselines)
 - [Exp-second-model-lowact](Exp-second-model-lowact)
 - [Exp-lowact-weighted](Exp-lowact-weighted)
+- [Exp-attr-act](Exp-attr-act)
+
+**Neuron concepts**
+- [Exp-emotion-mlp](Exp-emotion-mlp)
 
 **Gender shortcut**
 - [Exp-ioi-gender](Exp-ioi-gender)
