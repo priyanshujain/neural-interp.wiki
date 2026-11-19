@@ -44,7 +44,7 @@
 - [Exp-attr-act](Exp-attr-act)
 
 **Neuron concepts**
-- [Exp-emotion-mlp](Exp-emotion-mlp)
+- [Exp-emotion-neurons](Exp-emotion-neurons)
 
 **Gender shortcut**
 - [Exp-ioi-gender](Exp-ioi-gender)
